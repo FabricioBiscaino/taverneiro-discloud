@@ -6,7 +6,7 @@ Esta cópia fica em `E:\Projetos\FabricioDBA\Taverneiro-Discloud`. O projeto ori
 
 Docker com Node.js 24.17, Python, yt-dlp, FFmpeg, fontes e Opus. Código em `/app`; dados, banco, backups, chave do cofre e trabalhos de atualização em `/home/discloud/taverneiro`. O painel escuta em `0.0.0.0:8080`, com origem pública fixa e HTTPS terminado pela Discloud.
 
-O domínio proposto é `https://taverneiro.discloud.app`, sujeito à disponibilidade. Cadastre no Discord Developer Portal a URL OAuth2 **`https://taverneiro.discloud.app/oauth/callback`**. Se o domínio mudar, ajuste também `PUBLIC_ORIGIN`. O acesso continua restrito ao proprietário ou a membros com permissão Administrador; manter sessão, PKCE, state, validação de origem e CSRF é obrigatório.
+O endereço configurado é `https://taverneiro.discloud.app`. Cadastre no Discord Developer Portal a URL OAuth2 **`https://taverneiro.discloud.app/oauth/callback`**. Se o domínio mudar, ajuste também `PUBLIC_ORIGIN`. O acesso continua restrito ao proprietário ou a membros com permissão Administrador; manter sessão, PKCE, state, validação de origem e CSRF é obrigatório.
 
 ## Preparar o envio
 
@@ -34,11 +34,22 @@ Não mude a conta do Discord nem crie outro aplicativo durante esta migração. 
 
 ## Atualizações
 
+O repositório desta distribuição é `FabricioBiscaino/taverneiro-discloud`; suas Releases são independentes da versão original. A fonte padrão do painel aponta para este repositório. Na primeira abertura, configurações vazias ou vindas de `FabricioBiscaino/taverneiro` ou `FabricioDBA/taverneiro` são migradas uma única vez, preservando preferências e histórico e descartando a consulta antiga em cache. Outras fontes personalizadas são mantidas.
+
 O supervisor principal continua ativo enquanto troca o painel e o bot. O painel aceita somente pacotes `taverneiro-discloud-vX.Y.Z.zip`, de uma Release estável, com digest SHA-256 e manifesto `distribuicao=discloud`. Pacotes comuns do Windows não são instalados nesta cópia.
 
 Prepare, revise e confirme pelo menu Atualizações. O bot é encerrado, um backup SQLite consistente é criado e os arquivos são verificados. Dependências usam ambiente sem credenciais. A nova instância abre em manutenção, verifica a versão, integridade e preservação dos dados antes de liberar gravações e reconectar o bot. Uma falha anterior à liberação usa o retorno de código e banco do atualizador. Após a liberação, não há restauração automática do banco.
 
 Atualização pela aplicação não substitui a imagem original da hospedagem. Rebuild ou troca da imagem base exige uma manutenção própria com pacote atual, backup externo de dados/chave e validação do volume. Não exclua a aplicação para atualizar.
+
+## Publicar uma versão estável
+
+1. Desenvolva em uma branch e abra uma PR para `principal` em `FabricioBiscaino/taverneiro-discloud`, usando a conta `FabricioBiscaino`.
+2. Atualize a versão em `package.json` e `package-lock.json`, execute os testes e gere o pacote com `npm.cmd run package:discloud`. O comando também atualiza o manifesto e a cópia do lockfile usada pelo Docker. Inclua essas alterações na PR e incorpore-a após a revisão.
+3. Crie a tag `vX.Y.Z` no commit aprovado da branch `principal` e publique uma Release estável neste repositório, anexando `work/taverneiro-discloud-vX.Y.Z.zip` e as notas da versão. O GitHub precisa disponibilizar o digest SHA-256 do anexo. Os ZIPs automáticos de código-fonte não substituem o pacote do atualizador.
+4. Confira no painel a fonte `FabricioBiscaino/taverneiro-discloud`. Uma Release com versão superior à instalada será oferecida para revisão e instalação. A publicação da Release não instala a versão automaticamente.
+
+As Releases da versão original continuam no repositório original. Nenhuma Release foi publicada como parte da criação deste repositório separado.
 
 ## Limites desta preparação
 

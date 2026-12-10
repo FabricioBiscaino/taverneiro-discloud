@@ -1,34 +1,31 @@
-# Cópia para Discloud
+# Taverneiro Discloud
 
-Esta cópia adapta o Taverneiro para Linux, painel HTTPS e dados persistentes. Consulte [DISCLOUD.md](DISCLOUD.md). A instalação original em `E:\Projetos\FabricioDBA\Taverneiro` permanece separada.
+Distribuição Linux do bot da **Taverna do Norte**, com painel HTTPS e login Discord para administradores. Mantém os comandos de XP, quiz, música, eventos, atendimento, promoções Steam/Epic e divulgação de streamers.
 
-# Taverneiro
+**Versão: 3.5.1** · Node.js 24 · Docker · SQLite em volume persistente.
 
-Bot em português para a comunidade **Taverna do Norte**, com painel exclusivo de administradores, XP, quiz, música, eventos, atendimento, promoções Steam/Epic e divulgação de streamers.
+Este repositório tem seu próprio histórico de publicações e [Releases](https://github.com/FabricioBiscaino/taverneiro-discloud/releases). A versão original permanece em [FabricioBiscaino/taverneiro](https://github.com/FabricioBiscaino/taverneiro).
 
-**Versão: 3.5.0** · Node.js 24 · Windows para o cofre e execução em segundo plano.
+## Instalação e migração
 
-## Instalação e atualização
+Consulte [DISCLOUD.md](DISCLOUD.md) para preparar o pacote, importar o backup consistente, configurar as credenciais privadas e concluir a troca da instalação atual. A primeira implantação aguarda os dados antes de conectar o bot.
 
-Consulte [LEIA-ME.md](LEIA-ME.md) para instalação, permissões e configuração. Baixe os pacotes prontos em [Releases](https://github.com/FabricioDBA/taverneiro/releases/latest).
+```powershell
+npm.cmd ci
+npm.cmd run test:discloud
+npm.cmd run package:discloud
+```
 
-- Instalação existente: use o ZIP `atualizacao-completa-2.x-para-3.5.0.zip` com bot e painel parados, backup externo e preservando **data, runtime.json e config.json**.
-- Primeira instalação: use `taverneiro-v3.5.0-completo.zip`.
-- Ao clonar este código, copie `config.example.json` para `config.json` antes de configurar a instalação. O exemplo vem da distribuição sanitizada; confira os IDs no painel.
-- Nunca envie token, Client Secret, banco, backups ou configurações privadas para o repositório. Credenciais são configuradas localmente no cofre.
+O pacote é gerado em `work/taverneiro-discloud-v3.5.1.zip`. Banco, backups, configurações privadas e credenciais ficam fora do Git e do pacote público.
 
-## Atualizador do painel
+## Atualizações pelo painel
 
-Após instalar a versão 3.5.0, abra **Atualizações** e configure `FabricioDBA/taverneiro`. Repositório privado exige token refinado restrito a este repositório, com **Contents: Read-only**. Consultas automáticas só avisam; a instalação exige revisão e confirmação.
+Em **Atualizações**, a fonte desta distribuição é `FabricioBiscaino/taverneiro-discloud`. Na primeira abertura, uma fonte vazia ou vinculada ao repositório original é migrada para este endereço, preservando o histórico e as preferências de consulta. Outras fontes personalizadas permanecem configuradas.
 
-Publique versões estáveis com tag `vX.Y.Z`, pacote oficial de atualização com manifesto e anexo no formato `atualizacao-completa-2.x-para-X.Y.Z.zip`. ZIPs automáticos de código-fonte não são pacotes de atualização. Não renomeie o pacote oficial.
+As consultas automáticas avisam sobre versões disponíveis. O administrador prepara, revisa e confirma a instalação pelo painel. Cada Release estável deve ter tag `vX.Y.Z` e o pacote `taverneiro-discloud-vX.Y.Z.zip`, com manifesto e digest SHA-256. O procedimento de publicação está em [DISCLOUD.md](DISCLOUD.md).
 
-## Manutenção
+O desenvolvimento usa PRs para a branch `principal` deste repositório. Publicar código no GitHub e instalar uma versão na hospedagem são etapas separadas.
 
-[Guia de funções](GUIA-DE-FUNCOES.md)
+## Funções
 
-A publicação no GitHub não instala o bot na hospedagem. Nunca use o bot real para executar testes de manutenção.
-
-## Aventuras Esquecidas
-
-Indicações de jogos da biblioteca, participação por seletores, votação com prazo e organização do resultado em grupo e agenda. Configure a nova seção do painel e use `/aventura abrir`. A função começa pausada até escolher o destino e ativá-la. Consulte o LEIA-ME da versão 3.5.0.
+Consulte o [guia de funções](GUIA-DE-FUNCOES.md). Aventuras Esquecidas mantém indicações de jogos, votação com prazo e organização de partidas; sua ativação depende das configurações da comunidade.
