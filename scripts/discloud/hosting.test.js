@@ -201,8 +201,9 @@ test('integrações Windows pendentes não bloqueiam Discord e preservam o conte
   assert.equal(configured.runtime.vault.has('youtube_api_key'), true);
   assert.equal(configured.runtime.vault.get('youtube_api_key'), 'synthetic-new-key');
   configured.runtime.database.close();
-  const childRuntime = openRuntime(f.root, { dataDir: f.home });
+  const childRuntime = openRuntime(f.root, { dataDir: f.home, vaultOptions: { platform: 'linux' } });
   assert.equal(childRuntime.vault.has('kick_client_secret'), false);
+  assert.equal(childRuntime.vault.get('youtube_api_key'), 'synthetic-new-key');
   childRuntime.database.close();
 });
 test('importação preserva stores e não substitui banco já existente', async () => {
