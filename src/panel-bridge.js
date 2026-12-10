@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { usePresentation } from './message-templates.js';
 import { syncBotIdentity, syncBotNickname } from './bot-identity.js';
+import { musicFailureSummary } from './music-errors.js';
 import { BOT_VERSION } from './discord-http.js';
 export function startPanelBridge({ client, database, state, root, guildId, log = () => {} }) {
   const store = database.store('apresentacao', {
@@ -24,7 +25,8 @@ export function startPanelBridge({ client, database, state, root, guildId, log =
     failures.unshift({
       quando: Date.now(),
       mensagem:
-        'Uma operação do bot falhou' + code + '. Confira o diagnóstico da função e as permissões.',
+        musicFailureSummary(error) ??
+        ('Uma operação do bot falhou' + code + '. Confira o diagnóstico da função e as permissões.'),
     });
     failures = failures.slice(0, 8);
   }
