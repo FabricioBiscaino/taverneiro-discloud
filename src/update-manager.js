@@ -410,6 +410,9 @@ export class UpdateManager {
       if (this.controller.status().executando)
         throw new UserError('Pare a instância do bot que continua em execução antes de atualizar.');
       try {
+        appendPanelHistory(this.runtime.database, admin, 'Instalação de atualização autorizada', [
+          { campo: 'versao', antes: this.version, depois: job.toVersion },
+        ]);
         const backup = await this.runtime.database.backup(
             resolve(this.runtime.dataDir, 'backups'),
             { force: true },
@@ -440,9 +443,6 @@ export class UpdateManager {
         write(file, job);
         write(resolve(this.runtime.dataDir, 'ultima-atualizacao.json'), { id: job.id });
         this.installing = true;
-        appendPanelHistory(this.runtime.database, admin, 'Instalação de atualização autorizada', [
-          { campo: 'versao', antes: this.version, depois: job.toVersion },
-        ]);
         return {
           job: {
             file,

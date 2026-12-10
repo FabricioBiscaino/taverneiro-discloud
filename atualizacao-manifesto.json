@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.5.3",
+  "versao": "3.5.4",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -653,7 +653,7 @@
     {
       "nome": "src/update-manager.js",
       "bytes": 20107,
-      "sha256": "4a1edca331cf18acffae588b627ba8d15ec1013b1ec5ba09dec369e8cfef1486"
+      "sha256": "e9ca94abf8951a061da93f29c6b683a79cdc4b30303ada4d55a930f21eac2e26"
     },
     {
       "nome": "src/update-panel.js",
@@ -787,13 +787,18 @@
     },
     {
       "nome": "scripts/discloud/service.js",
-      "bytes": 5089,
-      "sha256": "e6be504e9c488035ce946d5c02d5febe5fcd4e2fdb92be5589fa8b99bc3e6b3c"
+      "bytes": 5236,
+      "sha256": "b5279c87a51c96a7026b66145858f849417d44aba76e7bfcec8b04052635caf1"
     },
     {
       "nome": "scripts/discloud/supervisor.js",
       "bytes": 6967,
       "sha256": "4db7804f76e1ac41f0ddef6dba3b3b18937f861a41316363d63469a6c1152e23"
+    },
+    {
+      "nome": "scripts/discloud/update-audit.js",
+      "bytes": 2877,
+      "sha256": "be26ec893ec0dae977fb796c2f9fe4f542de70cc06b5063f3dc825afffb37939"
     },
     {
       "nome": "scripts/discloud/validation.js",
@@ -843,7 +848,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 41869,
-      "sha256": "ffaeff7f4b8e7bd92b007b95a5dcc53ff25eeeb49f0dcf1f69ca3d1be14d9df0"
+      "sha256": "cbd9a78c9780c0e4a06270d321b27e17127ebb4efb640c6c08446b2acb662734"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -953,12 +958,12 @@
     {
       "nome": "package.json",
       "bytes": 807,
-      "sha256": "6c74cec56aa2033747a10cd7bd81e1449d4b274330dcd15f53e2df6bd2348e01"
+      "sha256": "d9994b822112df586792c5a84c94423443526d95862e119370cec51924776f7b"
     },
     {
       "nome": "package-lock.json",
       "bytes": 41869,
-      "sha256": "ffaeff7f4b8e7bd92b007b95a5dcc53ff25eeeb49f0dcf1f69ca3d1be14d9df0"
+      "sha256": "cbd9a78c9780c0e4a06270d321b27e17127ebb4efb640c6c08446b2acb662734"
     },
     {
       "nome": "requirements.txt",
@@ -1012,8 +1017,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 10751,
-      "sha256": "da385b1ada721243e7e5e447ae3f3733c1cf8373fa69dda2e3779c91658fac08"
+      "bytes": 11861,
+      "sha256": "3309ca5f0ff6238c262d41fd3cebf90a77ee6c26bc7f6e0abb88402a60c2a2f6"
     }
   ]
 }
