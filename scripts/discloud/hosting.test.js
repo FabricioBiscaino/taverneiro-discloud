@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mkdtempSync,
@@ -8,6 +8,8 @@ import {
   unlinkSync,
   readFileSync,
   writeFileSync,
+  rmSync,
+  lstatSync,
 } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { request } from 'node:http';
@@ -24,8 +26,21 @@ import tools from '../atualizador-pacote.cjs';
 import worker from '../atualizador-worker.cjs';
 
 mkdirSync('work', { recursive: true });
+const testRoot = resolve('work');
+const testDirectories = new Set();
+after(() => {
+  // Somente pastas criadas por esta execução podem ser removidas.
+  for (const directory of testDirectories) {
+    const target = resolve(directory);
+    if (resolve(target, '..') !== testRoot || lstatSync(target).isSymbolicLink())
+      throw Error('Destino inválido para limpeza dos testes.');
+    rmSync(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+  }
+});
 function directory() {
-  return mkdtempSync(resolve('work', 'discloud-test-'));
+  const directory = mkdtempSync(resolve(testRoot, 'discloud-test-'));
+  testDirectories.add(directory);
+  return directory;
 }
 function setup(extra = {}) {
   const root = directory(),
