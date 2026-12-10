@@ -19,6 +19,7 @@ import { buildPackage } from './package.js';
 import { PanelAuth, PanelAuthError, administrator } from '../../src/panel-auth.js';
 import { createPanelServer } from '../../src/panel-server.js';
 import { UpdateManager, DISCLOUD_UPDATE_REPO } from '../../src/update-manager.js';
+import { openRuntime } from '../../src/runtime.js';
 import tools from '../atualizador-pacote.cjs';
 import worker from '../atualizador-worker.cjs';
 
@@ -178,6 +179,31 @@ test('um backup de outra comunidade não é reatribuído silenciosamente', () =>
       }),
     /outro servidor/,
   );
+});
+
+test('integrações Windows pendentes não bloqueiam Discord e preservam o conteúdo criptografado', () => {
+  const f = setup();
+  for (const name of ['youtube_api_key', 'github_token', 'kick_client_id', 'kick_client_secret']) {
+    f.runtime.database.db.prepare('INSERT INTO secrets(name,provider,ciphertext,updated) VALUES(?,?,?,?)')
+      .run(name, 'windows-dpapi-current-user', Buffer.from('synthetic-windows-ciphertext'), 123);
+  }
+  const original = f.runtime.database.db.prepare('SELECT * FROM secrets WHERE name=?').get('youtube_api_key');
+  f.runtime.database.close();
+  const current = prepareRuntime({ root: f.root, env: f.env, volumeRoot: f.root, checkMount: false });
+  for (const name of ['youtube_api_key', 'github_token', 'kick_client_id', 'kick_client_secret']) {
+    assert.equal(current.runtime.vault.has(name), false);
+    assert.equal(current.runtime.vault.get(name), '');
+  }
+  assert.equal(current.runtime.vault.get('bot_token'), 'synthetic-token');
+  assert.deepEqual(current.runtime.database.db.prepare('SELECT * FROM secrets WHERE name=?').get('youtube_api_key'), original);
+  current.runtime.database.close();
+  const configured = prepareRuntime({ root: f.root, env: { ...f.env, YOUTUBE_API_KEY: 'synthetic-new-key' }, volumeRoot: f.root, checkMount: false });
+  assert.equal(configured.runtime.vault.has('youtube_api_key'), true);
+  assert.equal(configured.runtime.vault.get('youtube_api_key'), 'synthetic-new-key');
+  configured.runtime.database.close();
+  const childRuntime = openRuntime(f.root, { dataDir: f.home });
+  assert.equal(childRuntime.vault.has('kick_client_secret'), false);
+  childRuntime.database.close();
 });
 test('importação preserva stores e não substitui banco já existente', async () => {
   const f = setup();

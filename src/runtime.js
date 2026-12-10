@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { parse } from 'dotenv';
 import { TavernaDatabase } from './database.js';
-import { SecretVault } from './vault.js';
+import { SecretVault, PENDING_WINDOWS_INTEGRATIONS } from './vault.js';
 
 // runtime.json localiza a pasta de dados. Não armazene token ou Client Secret nele.
 export function runtimeDirectory(root = process.cwd()) {
@@ -50,7 +50,12 @@ export function openRuntime(
   database.migrateJson(dataDir);
   // applicationId é somente o padrão da primeira instalação. Um banco existente mantém seu ID.
   // Trocar de aplicativo exige migração explícita; não apague data para forçar essa troca.
-  const vault = new SecretVault(database, vaultOptions),
+  const vault = new SecretVault(database, {
+      ...(process.env.TAVERNA_HOSTING === 'discloud'
+        ? { pendingWindowsSecrets: PENDING_WINDOWS_INTEGRATIONS }
+        : {}),
+      ...vaultOptions,
+    }),
     settings = database.store('runtime', {
       membersIntent: true,
       applicationId: '1572012073309962380',

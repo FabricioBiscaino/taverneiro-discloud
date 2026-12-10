@@ -6,6 +6,10 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+export const PENDING_WINDOWS_INTEGRATIONS = [
+  'github_token', 'youtube_api_key', 'twitch_client_id', 'twitch_client_secret',
+  'kick_client_id', 'kick_client_secret',
+];
 
 // A entrada/saída deste processo é privada: não registre o conteúdo nem a chave protegida.
 function windowsCrypt(bytes, mode) {
@@ -44,15 +48,22 @@ export class SecretVault {
       platform = process.platform,
       key = process.env.TAVERNA_MASTER_KEY,
       crypt = windowsCrypt,
+      pendingWindowsSecrets = [],
     } = {},
   ) {
     this.database = database;
     this.platform = platform;
     this.masterKey = key;
     this.crypt = crypt;
+    this.pendingWindowsSecrets = new Set(pendingWindowsSecrets);
   }
   has(name) {
-    return !!this.database.db.prepare('SELECT 1 FROM secrets WHERE name=?').get(name);
+    const row = this.database.db.prepare('SELECT provider FROM secrets WHERE name=?').get(name);
+    return !!row && !this.pendingWindows(name, row.provider);
+  }
+  pendingWindows(name, provider) {
+    return this.platform !== 'win32' && provider === 'windows-dpapi-current-user' &&
+      this.pendingWindowsSecrets.has(name);
   }
   // As consultas usam parâmetros. O SQLite recebe apenas o texto já criptografado.
   set(name, value) {
@@ -87,6 +98,7 @@ export class SecretVault {
       .prepare('SELECT provider,ciphertext FROM secrets WHERE name=?')
       .get(name);
     if (!row) return '';
+    if (this.pendingWindows(name, row.provider)) return '';
     const bytes = Buffer.from(row.ciphertext);
     if (row.provider === 'windows-dpapi-current-user') {
       if (this.platform !== 'win32')

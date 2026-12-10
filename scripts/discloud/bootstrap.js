@@ -12,6 +12,7 @@ import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { openRuntime } from '../../src/runtime.js';
+import { PENDING_WINDOWS_INTEGRATIONS } from '../../src/vault.js';
 
 export const SECRET_ENV = Object.freeze({
   bot_token: 'DISCORD_TOKEN',
@@ -23,6 +24,7 @@ export const SECRET_ENV = Object.freeze({
   kick_client_id: 'KICK_CLIENT_ID',
   kick_client_secret: 'KICK_CLIENT_SECRET',
 });
+const optionalSecrets = PENDING_WINDOWS_INTEGRATIONS;
 export function inside(root, path) {
   const target = resolve(root, path),
     rel = relative(resolve(root), target);
@@ -140,7 +142,7 @@ export function prepareRuntime({
   if (previous?.applicationId && applicationId !== previous.applicationId)
     throw Error('O backup pertence a outro aplicativo Discord.');
   for (const row of previous?.encrypted ?? []) {
-    if (row.provider === 'windows-dpapi-current-user' && !env[SECRET_ENV[row.name]])
+    if (row.provider === 'windows-dpapi-current-user' && !optionalSecrets.includes(row.name) && !env[SECRET_ENV[row.name]]?.trim())
       throw Error(
         `Recadastre a credencial ${SECRET_ENV[row.name] || row.name} nos campos privados da Discloud para migrar o cofre Windows.`,
       );
@@ -152,7 +154,10 @@ export function prepareRuntime({
     TAVERNA_HOSTING: 'discloud',
   });
   writeFileSync(resolve(root, 'config.json'), JSON.stringify(defaults, null, 2), { mode: 0o600 });
-  const runtime = openRuntime(root, { dataDir: home, vaultOptions: { platform: 'linux', key } });
+  const runtime = openRuntime(root, {
+    dataDir: home,
+    vaultOptions: { platform: 'linux', key, pendingWindowsSecrets: optionalSecrets },
+  });
   runtime.hosting = 'discloud';
   if (applicationId) {
     runtime.settings.data.applicationId = applicationId;
@@ -179,6 +184,6 @@ export function prepareRuntime({
   }
   // Valida as credenciais migradas sem registrá-las nem enviá-las ao navegador.
   for (const row of runtime.database.db.prepare('SELECT name FROM secrets').all())
-    runtime.vault.get(row.name);
+    if (runtime.vault.has(row.name)) runtime.vault.get(row.name);
   return { runtime, defaults, home };
 }
