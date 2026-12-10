@@ -1,3 +1,4 @@
+import { stageLegacyAudit, finishLegacyAudit } from './update-audit.js';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'node:http';
@@ -115,6 +116,7 @@ if (state) {
         const i = process.argv.indexOf('--retomar-atualizacao');
         const job = resumeAuthorization(runtime, process.argv[i + 1], process.argv[i + 2]);
         if (!job) throw Error('Retomada de atualização não autorizada.');
+        stageLegacyAudit(runtime, job);
         controller.shouldResume = job.wasRunning;
       } else if (desired.data.autoStart) {
         try {
@@ -142,6 +144,7 @@ if (state) {
       process.exit(0);
     }
     if (message?.type === 'CLOUD_ACTIVATE' && probing) {
+      finishLegacyAudit(runtime);
       probing = false;
       if (controller.shouldResume) await controller.start();
       process.send?.({ type: 'CLOUD_ACTIVE' });

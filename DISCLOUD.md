@@ -16,7 +16,7 @@ npm.cmd run test:discloud
 npm.cmd run package:discloud
 ```
 
-Envie `work/taverneiro-discloud-v3.5.3.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
+Envie `work/taverneiro-discloud-v3.5.4.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
 
 O empacotador também gera `assets/discloud/npm-lock.json`, cópia exata do lockfile, que o Docker restaura antes de executar `npm ci`. Isso mantém as versões fixadas mesmo quando o processamento inicial da hospedagem remove o `package-lock.json` da raiz. Gere o pacote sempre que alterar dependências.
 
@@ -112,3 +112,19 @@ A distribuição atualiza yt-dlp para 2026.12.6 por `requirements.txt`. O atuali
 reconhece essa mudança e instala as dependências da versão publicada no GitHub,
 sem exigir Commit manual ou novo envio à Discloud. Bancos, configurações e credenciais
 continuam excluídos do pacote público. Não cadastre cookies em `config.json` ou `.env`.
+
+## Compatibilidade do primeiro ciclo de atualização (3.5.4)
+
+Os instaladores 3.5.1–3.5.3 gravavam a autorização no histórico depois de gerar o
+backup usado pela validação. Isso alterava o contador e podia retirar o evento mais
+antigo do limite de 200 registros, causando um retorno automático mesmo com a nova
+versão funcionando. Novas instalações gravam a autorização antes do backup.
+
+Para atualizar uma instalação antiga pelo próprio portal, a nova instância em
+manutenção confere que a única diferença de auditoria é exatamente a autorização do
+trabalho validado. Mantém essa autorização em um registro privado pendente e apresenta
+a auditoria do backup ao validador antigo. Após a validação, restaura a autorização
+antes de reabrir o painel e o bot. Não altera o arquivo de backup e mantém a verificação
+de XP, contas, configurações, playlists, atendimentos e demais dados. Diferenças de
+auditoria não reconhecidas continuam bloqueando a ativação. A 3.5.3 foi retirada da
+lista de Releases estáveis após esse diagnóstico; a distribuição passa para 3.5.4.
