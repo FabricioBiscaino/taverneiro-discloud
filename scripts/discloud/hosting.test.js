@@ -18,6 +18,7 @@ import { preserveStores } from './validation.js';
 import { buildPackage } from './package.js';
 import { PanelAuth, PanelAuthError, administrator } from '../../src/panel-auth.js';
 import { createPanelServer } from '../../src/panel-server.js';
+import { UpdateManager, DISCLOUD_UPDATE_REPO } from '../../src/update-manager.js';
 import tools from '../atualizador-pacote.cjs';
 import worker from '../atualizador-worker.cjs';
 
@@ -40,6 +41,58 @@ function setup(extra = {}) {
   const result = prepareRuntime({ root, env, volumeRoot: root, checkMount: false });
   return { root, home, env, ...result };
 }
+
+for (const previousRepo of ['', 'FabricioBiscaino/taverneiro', 'FabricioDBA/taverneiro'])
+  test('fonte Discloud independente ao migrar ' + (previousRepo || 'configuração vazia'), () => {
+    const f = setup();
+    const saved = f.runtime.database.store('atualizador', {
+      config: { repo: previousRepo, avisos: false, intervaloHoras: 12 },
+      ultima: { repo: previousRepo, versao: '9.0.0' },
+      verificado: 123,
+      erro: 'erro anterior',
+      ultimoJob: 'historico-preservado',
+      jobs: ['historico-preservado'],
+    });
+    saved.save();
+    const manager = new UpdateManager({ runtime: f.runtime });
+    const current = manager.store();
+    assert.equal(current.data.config.repo, DISCLOUD_UPDATE_REPO);
+    assert.equal(current.data.config.avisos, false);
+    assert.equal(current.data.config.intervaloHoras, 12);
+    assert.equal(current.data.ultima, null);
+    assert.equal(current.data.verificado, 0);
+    assert.equal(current.data.erro, '');
+    assert.deepEqual(current.data.jobs, ['historico-preservado']);
+    assert.equal(current.data.ultimoJob, 'historico-preservado');
+    current.data.config.repo = 'MinhaEquipe/fonte-personalizada';
+    current.save();
+    assert.equal(manager.store().data.config.repo, 'MinhaEquipe/fonte-personalizada');
+    f.runtime.database.close();
+  });
+
+test('fonte personalizada permanece configurada na primeira migração Discloud', () => {
+  const f = setup();
+  const saved = f.runtime.database.store('atualizador', {
+    config: { repo: 'MinhaEquipe/releases', avisos: true, intervaloHoras: 8 },
+    ultima: { repo: 'MinhaEquipe/releases', versao: '9.0.0' },
+    verificado: 123,
+  });
+  saved.save();
+  const current = new UpdateManager({ runtime: f.runtime }).store();
+  assert.equal(current.data.config.repo, 'MinhaEquipe/releases');
+  assert.equal(current.data.ultima.versao, '9.0.0');
+  assert.equal(current.data.verificado, 123);
+  f.runtime.database.close();
+});
+
+test('modo original preserva sua fonte e não recebe a migração Discloud', () => {
+  const f = setup();
+  delete f.runtime.hosting;
+  const current = new UpdateManager({ runtime: f.runtime }).store();
+  assert.equal(current.data.config.repo, '');
+  assert.equal(current.data.repositorioDiscloudMigrado, undefined);
+  f.runtime.database.close();
+});
 test('primeira implantação exige importação e não cria banco vazio', () => {
   const root = directory(),
     home = join(root, 'data');

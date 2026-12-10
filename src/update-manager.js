@@ -21,6 +21,8 @@ import { BOT_VERSION } from './discord-http.js';
 import { appendPanelHistory } from './panel-history.js';
 import tools from '../scripts/atualizador-pacote.cjs';
 const defaults = { repo: '', avisos: true, intervaloHoras: 6 };
+export const DISCLOUD_UPDATE_REPO = 'FabricioBiscaino/taverneiro-discloud';
+const originalRepositories = new Set(['fabriciobiscaino/taverneiro', 'fabriciodba/taverneiro']);
 const terminal = new Set(['concluida', 'recuperada', 'falhou', 'precisa_recuperacao']);
 const parse = (file) => JSON.parse(readFileSync(file, 'utf8'));
 function write(file, data) {
@@ -63,13 +65,32 @@ export class UpdateManager {
       });
   }
   store() {
-    return this.runtime.database.store('atualizador', {
-      config: { ...defaults },
+    const cloud = this.runtime.hosting === 'discloud';
+    const store = this.runtime.database.store('atualizador', {
+      config: { ...defaults, ...(cloud ? { repo: DISCLOUD_UPDATE_REPO } : {}) },
       ultima: null,
       verificado: 0,
       erro: '',
       ultimoJob: '',
     });
+    if (cloud && !store.data.repositorioDiscloudMigrado) {
+      const config = { ...defaults, ...store.data.config };
+      const source = String(config.repo ?? '')
+        .trim()
+        .replace(/^https:\/\/github\.com\//i, '')
+        .replace(/\/$/, '')
+        .toLowerCase();
+      if (!source || originalRepositories.has(source)) {
+        config.repo = DISCLOUD_UPDATE_REPO;
+        store.data.ultima = null;
+        store.data.verificado = 0;
+        store.data.erro = '';
+      }
+      store.data.config = config;
+      store.data.repositorioDiscloudMigrado = true;
+      store.save();
+    }
+    return store;
   }
   exclusive(fn) {
     const task = this.tail.catch(() => {}).then(fn);
