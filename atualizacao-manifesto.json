@@ -567,8 +567,8 @@
     },
     {
       "nome": "src/runtime.js",
-      "bytes": 4065,
-      "sha256": "bdea14de7ea5af61b72741ee8627261ef98ac3a07bc531ff704b80a41edb40cc"
+      "bytes": 4247,
+      "sha256": "3d82a73bfb8e17b7ad43a20b835d6feb675b3f34277b715de9e078e87991577e"
     },
     {
       "nome": "src/seguranca/logs.js",
@@ -677,8 +677,8 @@
     },
     {
       "nome": "src/vault.js",
-      "bytes": 4275,
-      "sha256": "74fd4ca766bda5a80bf795ec674d6748453a7482180772727f695fe7162e982d"
+      "bytes": 4846,
+      "sha256": "918da3d6b2997c6a8b51f7d3877b55963116596b22dfb3ed792ba1cf3aa357e1"
     },
     {
       "nome": "src/xp-event-bonus.js",
@@ -757,8 +757,8 @@
     },
     {
       "nome": "scripts/discloud/bootstrap.js",
-      "bytes": 7569,
-      "sha256": "068c4969a1d2330da4bed4efb5a4ce512504db07499284c80bca18212e6cf4aa"
+      "bytes": 7821,
+      "sha256": "f102e1f80528c7b6e1048dd060ee01dfbbfe3fa81f7ba2fab2afea582711828e"
     },
     {
       "nome": "scripts/discloud/package.js",
@@ -992,8 +992,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 6701,
-      "sha256": "c136891af39d565b8bd1812d7ba66f62de98ae2be20c0afcbcfe1cad992f56da"
+      "bytes": 6852,
+      "sha256": "6504c7a2ec9e70ac51c855520ef88a4fcab23bd6389a323fbed58750116758e4"
     }
   ]
 }
