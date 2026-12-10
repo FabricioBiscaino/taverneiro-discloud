@@ -16,7 +16,7 @@ npm.cmd run test:discloud
 npm.cmd run package:discloud
 ```
 
-Envie `work/taverneiro-discloud-v3.5.1.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
+Envie `work/taverneiro-discloud-v3.5.2.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
 
 O empacotador também gera `assets/discloud/npm-lock.json`, cópia exata do lockfile, que o Docker restaura antes de executar `npm ci`. Isso mantém as versões fixadas mesmo quando o processamento inicial da hospedagem remove o `package-lock.json` da raiz. Gere o pacote sempre que alterar dependências.
 
@@ -56,3 +56,25 @@ As Releases da versão original continuam no repositório original. Nenhuma Rele
 O backup de produção e as credenciais não fazem parte do repositório. A migração do bot real só pode ser concluída depois de recebê-los e parar a instância antiga. Os testes locais usam apenas dados fictícios, sem login nem publicações reais no Discord.
 
 Referência: https://docs.discloud.com/configurations/dockerfile
+
+## Reprodução de playlists
+
+Na versão 3.5.2, cada reprodução possui uma geração própria: eventos atrasados de yt-dlp,
+FFmpeg e recursos de áudio antigos não podem interromper a faixa seguinte, inclusive na repetição.
+Uma falha de áudio interrompe a fila e devolve a faixa à primeira posição, evitando consumir
+uma playlist inteira sem som. A preparação inicial tem limite de 60 segundos.
+
+Use `/musica continuar` para tentar a mesma faixa novamente. A equipe pode usar
+`/musica pular` para retirar a faixa com falha e seguir para a próxima; a configuração
+que desativa a votação também se aplica à fila interrompida. `/musica parar` limpa a fila.
+A fila permanece em memória na sessão de voz, respeitando o tempo de saída configurado.
+
+O aviso de falha e a saúde do painel distinguem bloqueio/limite do YouTube, vídeo indisponível,
+falha de decodificação, componente ausente e tempo esgotado. A saída bruta da fonte, URLs
+assinadas e credenciais nunca são exibidas. Bloqueios do provedor exigem diagnóstico na
+hospedagem; passar nos testes locais não comprova acesso ao YouTube pelo IP da Discloud.
+
+Validação automatizada: registro e barreiras de acesso dos 42 comandos; encaminhamento de
+atividades; cenários de ajuda, status, servidor, música, playlist, permissões e regras de
+participação. O player e o encoder reais percorrem recursos PCM sintéticos sem conectar ao
+Discord. Moderação, integrações externas e reprodução real no canal não são executadas pelos testes.

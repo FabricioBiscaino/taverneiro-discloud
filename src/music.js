@@ -1,6 +1,7 @@
 import { messageText } from './message-templates.js';
 import { randomBytes } from 'node:crypto';
 import { skipVoteStatus } from './music-votes.js';
+import { audioFailure, audioFailureMessage } from './music-errors.js';
 /**
  * Fila, reprodução e controles da Mesa do Bardo.
  * Volume, duração e limites ficam no painel; preserve a validação das fontes de áudio.
@@ -170,7 +171,10 @@ export function musicButtons(token = '') {
 }
 
 export class MusicService {
-  constructor(client, configStore, log = console.error, publications = null) {
+  constructor(client, configStore, log = console.error, publications = null, audio = {}) {
+    this.audio = {
+      spawn, createAudioPlayer, createAudioResource, entersState, joinVoiceChannel, ...audio,
+    };
     this.client = client;
     this.config = configStore;
     this.sessions = new Map();
@@ -210,14 +214,14 @@ export class MusicService {
   }
   createSession(i, channel) {
     const cfg = this.config.data.musica;
-    const connection = joinVoiceChannel({
+    const connection = this.audio.joinVoiceChannel({
       channelId: channel.id,
       guildId: i.guildId,
       adapterCreator: i.guild.voiceAdapterCreator,
       selfDeaf: true,
       selfMute: false,
     });
-    const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
+    const player = this.audio.createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
     const session = {
       player,
       connection,
@@ -232,21 +236,28 @@ export class MusicService {
       timer: null,
     };
     connection.subscribe(player);
-    player.on(AudioPlayerStatus.Idle, () => {
-      if (session.repeat && session.current && !session.skip && !session.failed)
-        session.queue.items.unshift(session.current);
-      session.skip = false;
-      session.failed = false;
-      session.current = null;
-      clearTimeout(session.voteTimer);
-      session.skipVotes = null;
-      this.cleanupAudio(session);
-      if (!session.closed) this.advance(session).catch(this.log);
+    player.on(AudioPlayerStatus.Playing, (_previous, state) => {
+      if (state.resource !== session.resource) return;
+      session.started = true;
+      clearTimeout(session.startTimer);
+      void this.notify(
+        session,
+        `🐉 Tocando: **${session.current.title}** • ${duration(session.current.duration)}`,
+        [musicButtons(session.trackToken)],
+        session.current,
+      );
+    });
+    player.on(AudioPlayerStatus.Idle, (previous) => {
+      if (previous.resource !== session.resource) return;
+      this.finishTrack(
+        session, session.trackToken,
+        !session.skip && (!session.started || !!session.failureCategory),
+      );
     });
     player.on('error', (error) => {
-      this.log(new Error(`Falha no reprodutor (${error.code ?? 'áudio'}).`));
-      session.failed = true;
-      player.stop(true);
+      if (error.resource !== session.resource) return;
+      session.failureCategory ??= 'decode';
+      this.finishTrack(session, session.trackToken, true);
     });
     connection.on('error', () => {
       this.notify(session, 'A conexão de voz falhou. Use /musica tocar para tentar novamente.');
@@ -255,8 +266,8 @@ export class MusicService {
     connection.on(VoiceConnectionStatus.Disconnected, async () => {
       try {
         await Promise.race([
-          entersState(connection, VoiceConnectionStatus.Signalling, 5000),
-          entersState(connection, VoiceConnectionStatus.Connecting, 5000),
+          this.audio.entersState(connection, VoiceConnectionStatus.Signalling, 5000),
+          this.audio.entersState(connection, VoiceConnectionStatus.Connecting, 5000),
         ]);
       } catch {
         this.close(i.guildId);
@@ -265,21 +276,51 @@ export class MusicService {
     this.sessions.set(i.guildId, session);
     return session;
   }
+  finishTrack(s, token, failed = false) {
+    // Invalide a reprodução antes de encerrar os processos: eventos atrasados são da faixa antiga.
+    if (s.closed || !s.current || s.trackToken !== token) return;
+    const track = s.current;
+    if (failed || (s.repeat && !s.skip)) s.queue.items.unshift(track);
+    s.current = null;
+    s.resource = null;
+    s.trackToken = null;
+    s.skip = false;
+    s.skipVotes = null;
+    clearTimeout(s.startTimer);
+    clearTimeout(s.voteTimer);
+    this.cleanupAudio(s);
+    s.player.stop(true);
+    if (failed) {
+      s.halted = true;
+      const error = audioFailure(s.failureCategory);
+      this.log(error);
+      void this.notify(s, `${error.message} A fila foi preservada (${s.queue.items.length} músicas). Use /musica continuar para tentar novamente ou /musica pular para remover esta faixa.`);
+      clearTimeout(s.timer);
+      s.timer = setTimeout(() => this.close(s.connection.joinConfig.guildId),
+        this.config.data.musica.sairAposMinutos * 60000);
+      s.timer.unref?.();
+    } else {
+      // Termine a transição do player antes de instalar o próximo recurso.
+      queueMicrotask(() => this.advance(s).catch(this.log));
+    }
+  }
   cleanupAudio(s) {
-    for (const process of s.processes) {
+    const processes = s.processes;
+    s.processes = [];
+    for (const process of processes) {
       process.stdout?.unpipe();
       process.stdin?.destroy();
       if (process.exitCode === null) process.kill();
     }
-    s.processes = [];
   }
   notify(s, content, components = [], track = null) {
     if (!isCommandEnabled(this.config.data, 'musica') || s.closed) return Promise.resolve();
+    const generation = s.trackToken;
     return this.publications
       .music(
         s,
         { content: messageText('musica', content), components, allowedMentions: { parse: [] } },
-        () => !s.closed && (!track || (s.current === track && !s.skip)),
+        () => !s.closed && s.trackToken === generation && (!track || (s.current === track && !s.skip)),
       )
       .catch(this.log);
   }
@@ -309,7 +350,7 @@ export class MusicService {
         throw new UserError('Você mudou de sala. Faça o pedido novamente.');
       const s = check.session ?? this.createSession(i, channel);
       try {
-        await entersState(s.connection, VoiceConnectionStatus.Ready, 20000);
+        await this.audio.entersState(s.connection, VoiceConnectionStatus.Ready, 20000);
       } catch {
         this.close(i.guildId);
         throw new UserError(
@@ -364,7 +405,7 @@ export class MusicService {
         );
       const s = session ?? this.createSession(i, channel);
       try {
-        await entersState(s.connection, VoiceConnectionStatus.Ready, 20000);
+        await this.audio.entersState(s.connection, VoiceConnectionStatus.Ready, 20000);
       } catch {
         this.close(i.guildId);
         throw new UserError(
@@ -387,7 +428,7 @@ export class MusicService {
       this.closeAll();
       return;
     }
-    if (s.closed || s.current) return;
+    if (s.closed || s.current || s.halted) return;
     const track = s.queue.next();
     if (!track) {
       await this.clearNotice(s);
@@ -400,104 +441,121 @@ export class MusicService {
     }
     s.current = track;
     s.trackToken = randomBytes(8).toString('hex');
-    s.skipVotes = null;
-    clearTimeout(s.voteTimer);
-    let input = track.url;
-    const args = ['-hide_banner', '-loglevel', 'error'];
-    if (track.source === 'youtube') {
-      const cmd = ytCommand();
-      const source = spawn(
-        cmd.command,
-        [
-          ...cmd.args,
-          ...ytArgs,
-          '-f',
-          'bestaudio/best',
-          '--no-progress',
-          '--max-filesize',
-          '250M',
-          '-o',
-          '-',
-          '--',
-          track.url,
-        ],
-        { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
-      );
-      input = 'pipe:0';
-      s.processes.push(source);
-      source.stderr.resume();
-      source.on('error', () => {
-        s.failed = true;
-        s.player.stop(true);
-        this.notify(
-          s,
-          'Não consegui iniciar a fonte de áudio. Execute o diagnóstico e tente outra música.',
-        );
+    const token = s.trackToken;
+    s.started = false;
+    s.failureCategory = null;
+    clearTimeout(s.timer);
+    const active = () => !s.closed && s.current === track && s.trackToken === token;
+    const watch = (process, kind) => {
+      let diagnostic = '';
+      process.stderr.on('data', (bytes) => {
+        if (!active()) return;
+        // Apenas uma janela curta em memória; nunca registre ou persista a saída bruta da fonte.
+        diagnostic = (diagnostic + bytes.toString()).slice(-4096);
+        const category = audioFailureMessage(diagnostic, kind);
+        if (category && s.failureCategory !== 'blocked') s.failureCategory = category;
       });
-      source.on('close', (code) => {
-        if (code && !s.closed && s.current === track) {
-          s.failed = true;
-          this.notify(s, 'A fonte recusou a reprodução. Vou tentar a próxima música da fila.');
-          s.player.stop(true);
+      process.on('error', () => {
+        if (!active()) return;
+        s.failureCategory = 'unavailable';
+        this.finishTrack(s, token, true);
+      });
+      process.on('close', (code) => {
+        if (code && active()) {
+          s.failureCategory ??= kind === 'youtube' ? 'source' : 'decode';
+          this.finishTrack(s, token, true);
         }
       });
-    } else
-      args.push(
-        '-protocol_whitelist',
-        'https,http,tls,tcp,crypto',
-        '-reconnect',
-        '1',
-        '-reconnect_streamed',
-        '1',
-        '-reconnect_delay_max',
-        '5',
+    };
+    let source;
+    try {
+      s.skipVotes = null;
+      clearTimeout(s.voteTimer);
+      let input = track.url;
+      const args = ['-hide_banner', '-loglevel', 'error'];
+      if (track.source === 'youtube') {
+        const cmd = ytCommand();
+        source = this.audio.spawn(
+          cmd.command,
+          [
+            ...cmd.args,
+            ...ytArgs,
+            '-f',
+            'bestaudio/best',
+            '--no-progress',
+            '--max-filesize',
+            '250M',
+            '-o',
+            '-',
+            '--',
+            track.url,
+          ],
+          { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+        );
+        input = 'pipe:0';
+        s.processes.push(source);
+        watch(source, 'youtube');
+      } else
+        args.push(
+          '-protocol_whitelist',
+          'https,http,tls,tcp,crypto',
+          '-reconnect',
+          '1',
+          '-reconnect_streamed',
+          '1',
+          '-reconnect_delay_max',
+          '5',
+        );
+      const ffmpeg = this.audio.spawn(
+        ffmpegBinary,
+        [
+          ...args,
+          '-i',
+          input,
+          '-t',
+          String(this.config.data.musica.maximoMinutos * 60),
+          '-vn',
+          '-f',
+          's16le',
+          '-ar',
+          '48000',
+          '-ac',
+          '2',
+          'pipe:1',
+        ],
+        { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
       );
-    const ffmpeg = spawn(
-      ffmpegBinary,
-      [
-        ...args,
-        '-i',
-        input,
-        '-t',
-        String(this.config.data.musica.maximoMinutos * 60),
-        '-vn',
-        '-f',
-        's16le',
-        '-ar',
-        '48000',
-        '-ac',
-        '2',
-        'pipe:1',
-      ],
-      { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
-    );
-    const source = s.processes[0];
-    if (source) source.stdout.pipe(ffmpeg.stdin);
-    else ffmpeg.stdin.end();
-    ffmpeg.stdin.on('error', () => {});
-    ffmpeg.stderr.resume();
-    ffmpeg.on('error', () => {
-      s.failed = true;
-      s.player.stop(true);
-    });
-    ffmpeg.on('close', (code) => {
-      if (code && !s.closed && s.current === track) {
-        s.failed = true;
-        this.notify(s, 'Não foi possível decodificar esse áudio. Tente outro link.');
-        s.player.stop(true);
+      if (source) source.stdout.pipe(ffmpeg.stdin);
+      else ffmpeg.stdin.end();
+      ffmpeg.stdin.on('error', () => {});
+      watch(ffmpeg, 'ffmpeg');
+      s.processes.push(ffmpeg);
+      const resource = this.audio.createAudioResource(ffmpeg.stdout, {
+        inputType: StreamType.Raw,
+        inlineVolume: true,
+      });
+      resource.volume.setVolume(s.volume / 100);
+      s.resource = resource;
+      s.player.play(resource);
+      if (active() && !s.started) {
+        s.startTimer = setTimeout(() => {
+          if (!active()) return;
+          s.failureCategory = 'timeout';
+          this.finishTrack(s, token, true);
+        }, 60000);
+        s.startTimer.unref?.();
       }
-    });
-    s.processes.push(ffmpeg);
-    const resource = createAudioResource(ffmpeg.stdout, {
-      inputType: StreamType.Raw,
-      inlineVolume: true,
-    });
-    resource.volume.setVolume(s.volume / 100);
-    s.resource = resource;
-    s.player.play(resource);
+    } catch {
+      if (active()) {
+        s.failureCategory = 'unavailable';
+        this.finishTrack(s, token, true);
+      }
+      return;
+    }
+    if (!active()) return;
     await this.notify(
       s,
-      `🐉 Tocando: **${track.title}** • ${duration(track.duration)}`,
+      `🐉 ${s.started ? 'Tocando' : 'Preparando'}: **${track.title}** • ${duration(track.duration)}`,
       [musicButtons(s.trackToken)],
       track,
     );
@@ -506,8 +564,30 @@ export class MusicService {
     if (!isCommandEnabled(this.config.data, 'musica'))
       throw new UserError('A função de música está desativada no painel do Taverneiro.');
     if (action === 'fila') return this.queueEmbed(i.guildId);
-    const { session: s } = await this.memberAndVoice(i);
+    const { session: s, member: requester } = await this.memberAndVoice(i);
     if (!s) throw new UserError('A Mesa do Bardo está vazia. Use /musica tocar.');
+    if ((action === 'continuar' || action === 'pausa') && s.halted) {
+      s.halted = false;
+      clearTimeout(s.timer);
+      await this.advance(s);
+      return s.halted ? 'A fonte continua indisponível. A fila foi preservada.' : '▶️ Tentando retomar a fila preservada.';
+    }
+    if (action === 'pular' && s.halted) {
+      // Uma fila interrompida também deve respeitar a política de acesso ao controle Pular.
+      if (i.isButton?.()) throw new UserError('Use /musica pular para remover a faixa da fila interrompida.');
+      const member = requester;
+      if (member.pending || member.user.bot || member.isCommunicationDisabled?.())
+        throw new UserError('Conclua a triagem e aguarde terminar o tempo de espera antes de controlar a música.');
+      const staff = [P.ManageGuild, P.ManageMessages, P.ModerateMembers].some((p) => member.permissions?.has(p)) ||
+        (this.config.data.atividades?.cargosEquipe ?? []).some((id) => member.roles?.cache?.has(id));
+      if (!staff && this.config.data.melhorias?.musica?.votacaoPular !== false)
+        throw new UserError('A fila está interrompida. Peça à equipe para remover a faixa com falha ou tente /musica continuar.');
+      s.queue.next();
+      s.halted = false;
+      clearTimeout(s.timer);
+      await this.advance(s);
+      return '⏭️ Faixa com falha removida. Preparando a próxima música.';
+    }
     if (action === 'pausa') {
       const paused = s.player.state.status === AudioPlayerStatus.Paused;
       paused ? s.player.unpause() : s.player.pause();
@@ -634,7 +714,7 @@ export class MusicService {
       [];
     return embed(
       '🎶 Fila da Mesa do Bardo',
-      `**Em reprodução**\n${s?.current?.title ?? 'Nenhuma música em reprodução.'}\n\n**Próximas músicas**\n${lines.join('\n') || 'Nenhuma música na fila.'}\n\n**Total na fila:** ${s?.queue.items.length ?? 0} música(s).`,
+      `**Em reprodução**\n${s?.halted ? 'Fila interrompida por falha de áudio. Use /musica continuar.' : s?.current?.title ?? 'Nenhuma música em reprodução.'}\n\n**Próximas músicas**\n${lines.join('\n') || 'Nenhuma música na fila.'}\n\n**Total na fila:** ${s?.queue.items.length ?? 0} música(s).`,
     );
   }
   close(guildId) {
@@ -645,6 +725,8 @@ export class MusicService {
     const removed = this.clearNotice(s, true);
     clearTimeout(s.timer);
     clearTimeout(s.voteTimer);
+    clearTimeout(s.startTimer);
+    s.trackToken = null;
     s.skipVotes = null;
     s.queue.clear();
     s.player.stop(true);
