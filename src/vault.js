@@ -6,9 +6,10 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { YOUTUBE_COOKIE_SECRET, YOUTUBE_COOKIE_LIMIT } from './youtube-access.js';
 export const PENDING_WINDOWS_INTEGRATIONS = [
   'github_token', 'youtube_api_key', 'twitch_client_id', 'twitch_client_secret',
-  'kick_client_id', 'kick_client_secret',
+  'kick_client_id', 'kick_client_secret', YOUTUBE_COOKIE_SECRET,
 ];
 
 // A entrada/saída deste processo é privada: não registre o conteúdo nem a chave protegida.
@@ -67,7 +68,8 @@ export class SecretVault {
   }
   // As consultas usam parâmetros. O SQLite recebe apenas o texto já criptografado.
   set(name, value) {
-    if (typeof value !== 'string' || value.length < 1 || value.length > 2048)
+    if (typeof value !== 'string' || value.length < 1 ||
+        Buffer.byteLength(value) > (name === YOUTUBE_COOKIE_SECRET ? YOUTUBE_COOKIE_LIMIT : 2048))
       throw new Error('Credencial inválida.');
     let provider, bytes;
     if (this.platform === 'win32') {

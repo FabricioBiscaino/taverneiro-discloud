@@ -1,3 +1,4 @@
+import { YOUTUBE_CONTROLS, YOUTUBE_SCRIPT } from './youtube-panel-page.js';
 import { UPDATE_NAV, UPDATE_PANE, UPDATE_SCRIPT } from './update-panel.js';
 import {
   MANAGEMENT_NAV,
@@ -175,7 +176,7 @@ export function adminPage({
           .map(input)
           .join(
             '',
-          )}${group === 'Geral' ? generalChannels : ''}</div>${group === '📡 Streamers' ? streamerPanelControls : ''}${group === '🧾 Auditoria' ? '<p class="note">No modo “Somente selecionados”, uma seleção vazia não registra canais. Desative também os eventos do servidor se quiser acompanhar exclusivamente os canais escolhidos. A configuração de auditoria é feita apenas neste painel.</p>' : ''}${group === 'Geral' ? `<hr><label class="check"><span>Habilitei Server Members Intent no Portal do Discord</span><input type="checkbox" id="members" ${settings.membersIntent ? 'checked' : ''}></label><small>Necessário para boas-vindas, despedidas e atualização de membros.</small>` : ''}</div></section>`,
+          )}${group === 'Geral' ? generalChannels : ''}</div>${group === '🎶 Música' ? YOUTUBE_CONTROLS : ''}${group === '📡 Streamers' ? streamerPanelControls : ''}${group === '🧾 Auditoria' ? '<p class="note">No modo “Somente selecionados”, uma seleção vazia não registra canais. Desative também os eventos do servidor se quiser acompanhar exclusivamente os canais escolhidos. A configuração de auditoria é feita apenas neste painel.</p>' : ''}${group === 'Geral' ? `<hr><label class="check"><span>Habilitei Server Members Intent no Portal do Discord</span><input type="checkbox" id="members" ${settings.membersIntent ? 'checked' : ''}></label><small>Necessário para boas-vindas, despedidas e atualização de membros.</small>` : ''}</div></section>`,
     )
     .join('');
   const navGroups = groups
@@ -297,6 +298,6 @@ status();
 `;
   return shell(body, nonce, script).replace(
     '</body>',
-    `<script nonce="${escapeHtml(nonce)}">${navigationScript}</script><script nonce="${escapeHtml(nonce)}">${streamerPanelScript}</script><script nonce="${escapeHtml(nonce)}">${MANAGEMENT_SCRIPT}</script><script nonce="${escapeHtml(nonce)}">${UPDATE_SCRIPT}</script></body>`,
+    `<script nonce="${escapeHtml(nonce)}">${navigationScript}</script><script nonce="${escapeHtml(nonce)}">${YOUTUBE_SCRIPT}</script><script nonce="${escapeHtml(nonce)}">${streamerPanelScript}</script><script nonce="${escapeHtml(nonce)}">${MANAGEMENT_SCRIPT}</script><script nonce="${escapeHtml(nonce)}">${UPDATE_SCRIPT}</script></body>`,
   );
 }

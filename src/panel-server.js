@@ -1,3 +1,4 @@
+import { youtubeSnapshot, saveYoutubeSession, removeYoutubeSession, probeYoutube } from './youtube-panel.js';
 import { randomUUID } from 'node:crypto';
 import { UpdateManager } from './update-manager.js';
 import { validatePresentation, MESSAGE_TEMPLATES, templateDefault } from './message-templates.js';
@@ -335,6 +336,7 @@ export function createPanelServer({
           }),
         );
       }
+      if (req.method === 'GET' && path === '/api/youtube') return json(200, youtubeSnapshot(runtime));
       if (req.method === 'GET' && path === '/api/atualizador') return json(200, updater.snapshot());
       if (req.method === 'GET' && path === '/api/streamers') {
         configuration();
@@ -390,6 +392,9 @@ export function createPanelServer({
         ![
           '/api/config',
           '/api/cofre',
+          '/api/youtube/sessao',
+          '/api/youtube/remover',
+          '/api/youtube/testar',
           '/api/iniciar',
           '/api/parar',
           '/api/backup',
@@ -440,6 +445,9 @@ export function createPanelServer({
             throw new UserError(
               'Uma atualização está em andamento. Aguarde o painel reabrir antes de alterar configurações.',
             );
+          if (path === '/api/youtube/sessao') return json(200, saveYoutubeSession(runtime, data.cookies, session.user.id));
+          if (path === '/api/youtube/remover') return json(200, removeYoutubeSession(runtime, data.confirmacao, session.user.id));
+          if (path === '/api/youtube/testar') return json(200, await probeYoutube(runtime, data));
           if (path === '/api/atualizador/config')
             return json(200, await updater.saveSettings(data, session.user.id));
           if (path === '/api/atualizador/verificar') return json(200, await updater.check(true));

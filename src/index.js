@@ -128,7 +128,7 @@ const publications = new PublicationMaintenance(
   database.store('publicacoes', { musicaCartoes: {}, promocoes: {}, varreduras: {} }),
   safeLog,
 );
-const music = new MusicService(client, configStore, safeLog, publications);
+const music = new MusicService(client, configStore, safeLog, publications, { vault: runtime.vault, dataDir });
 const promotions = createPromotionService(client, configStore, state, safeLog, undefined, {
   publications,
 });
@@ -149,6 +149,7 @@ const activities = new ActivitiesService(
   activityStore,
   { music, promotions, community, xp },
   safeLog,
+  { resolveMusic: (query, limit) => music.resolveTrack(query, limit) },
 );
 const mesas = new TempVoiceService(client, configStore, mesaStore, activities, community, safeLog);
 activities.services.mesas = mesas;

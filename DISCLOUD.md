@@ -16,7 +16,7 @@ npm.cmd run test:discloud
 npm.cmd run package:discloud
 ```
 
-Envie `work/taverneiro-discloud-v3.5.2.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
+Envie `work/taverneiro-discloud-v3.5.3.zip` como site, usando `Dockerfile` e 1024 MB. O pacote contém somente código e exemplos. Não contém `config.json`, `runtime.json`, banco, backups, credenciais ou dependências do Windows.
 
 O empacotador também gera `assets/discloud/npm-lock.json`, cópia exata do lockfile, que o Docker restaura antes de executar `npm ci`. Isso mantém as versões fixadas mesmo quando o processamento inicial da hospedagem remove o `package-lock.json` da raiz. Gere o pacote sempre que alterar dependências.
 
@@ -78,3 +78,37 @@ Validação automatizada: registro e barreiras de acesso dos 42 comandos; encami
 atividades; cenários de ajuda, status, servidor, música, playlist, permissões e regras de
 participação. O player e o encoder reais percorrem recursos PCM sintéticos sem conectar ao
 Discord. Moderação, integrações externas e reprodução real no canal não são executadas pelos testes.
+
+## Acesso privado ao YouTube (3.5.3)
+
+O áudio continua no canal de voz, pelos mesmos `/musica tocar` e `/playlist tocar`.
+Se a conexão da hospedagem receber “Sign in to confirm you're not a bot”, abra
+**Música → Acesso ao YouTube**. Cadastre pelo próprio portal o arquivo Netscape de
+cookies de **youtube.com**, de uma conta dedicada. O limite é de 64 KB; cookies de
+outros domínios e sessões sem autenticação válida são recusados. Não envie o arquivo
+pelo chat, GitHub, Releases ou formulário de variáveis da Discloud.
+
+Siga o guia oficial de exportação: https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies.
+Use a sessão de uma janela privada e encerre essa janela após a exportação, conforme
+as instruções do extrator. O uso de conta com extratores pode causar restrições no
+YouTube. Cookies têm validade e podem precisar ser renovados; o cadastro não garante
+a liberação caso a plataforma continue recusando a conexão.
+
+A sessão permite somente vídeos públicos ou não listados; conteúdo privado da conta é filtrado.
+A sessão persiste criptografada no cofre SQLite, sem retornar ao navegador, histórico
+ou logs. O extrator recebe um arquivo temporário com acesso restrito, removido ao
+terminar, falhar, parar ou trocar de faixa. Seus processos não herdam os tokens do
+Discord nem a chave do cofre. Em uma interrupção abrupta do processo/sistema, arquivos
+temporários podem exigir limpeza privada; nunca distribua `data/youtube-sessoes`.
+
+No mesmo formulário, informe o código da playlist e a posição para **Testar acesso ao
+YouTube**. O teste baixa somente um pequeno trecho, sem conectar outro bot ou publicar
+no Discord, e informa uma categoria segura. Depois de confirmar o acesso, use
+`/musica continuar` para retomar uma fila interrompida ou solicite a playlist novamente.
+O botão de remover apaga a sessão do cofre, mas não encerra sessões na conta Google;
+revogação no Google e remoção em backups são operações independentes.
+
+A distribuição atualiza yt-dlp para 2026.12.6 por `requirements.txt`. O atualizador
+reconhece essa mudança e instala as dependências da versão publicada no GitHub,
+sem exigir Commit manual ou novo envio à Discloud. Bancos, configurações e credenciais
+continuam excluídos do pacote público. Não cadastre cookies em `config.json` ou `.env`.
