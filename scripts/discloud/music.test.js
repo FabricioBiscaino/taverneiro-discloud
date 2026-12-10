@@ -36,8 +36,8 @@ function fixture(t, extra = {}) {
     createAudioPlayer: () => player,
     createAudioResource: stream => ({ stream, volume: { setVolume(value) { this.value = value; } } }),
     joinVoiceChannel: () => connection, entersState: async () => connection,
-    spawn(command, args) {
-      const proc = Object.assign(new EventEmitter(), { command, args, stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null,
+    spawn(command, args, options) {
+      const proc = Object.assign(new EventEmitter(), { command, args, options, stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null,
         kill() { this.killed = true; return true; } });
       processes.push(proc); return proc;
     },
@@ -179,4 +179,25 @@ test('iniciar áudio cancela o prazo inicial; parar cancela callbacks pendentes'
   for (const p of previous) { p.emit('error', Error('late')); p.emit('close', 1); }
   t.mock.timers.tick(60000); await tick();
   assert.equal(f.service.sessions.size, 0); assert.equal(f.errors.length, 0);
+});
+
+test('reprodução por voz usa sessão atual do cofre e limpa arquivos nas transições e ao parar', async t => {
+  const { mkdtempSync, readFileSync, existsSync, rmSync, lstatSync } = await import('node:fs');
+  const { resolve, dirname } = await import('node:path');
+  const root=resolve('work'), dir=mkdtempSync(resolve(root,'youtube-playback-test-'));
+  let secret='# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t9999999999\t__Secure-3PSID\tsynthetic-first\n';
+  const f=fixture(t,{audio:{dataDir:dir,vault:{has:()=>true,get:()=>secret}}});
+  t.after(()=>{assert.equal(dirname(dir),root);assert.equal(lstatSync(dir).isSymbolicLink(),false);rmSync(dir,{recursive:true,force:true,maxRetries:3});});
+  await f.service.playSaved(f.i,tracks());
+  const source=f.processes[0], file=source.args[source.args.indexOf('--cookies')+1];
+  assert.equal(readFileSync(file,'utf8'),secret);assert.equal(source.options.env.DISCORD_TOKEN,undefined);
+  assert.ok(!source.args.join(' ').includes('synthetic-first'));
+  secret=secret.replace('synthetic-first','synthetic-renewed');
+  f.player.begin();f.player.stop();await tick();
+  assert.equal(existsSync(file),false);
+  const second=f.processes[2], nextFile=second.args[second.args.indexOf('--cookies')+1];
+  assert.equal(readFileSync(nextFile,'utf8'),secret);
+  second.stderr.write('ERROR: Sign in to confirm you are not a bot');second.emit('close',1);await tick();
+  assert.equal(existsSync(nextFile),false);assert.equal(f.errors.at(-1).code,'MUSIC_auth');
+  assert.equal(f.service.sessions.get('guild').queue.items.length,2);
 });

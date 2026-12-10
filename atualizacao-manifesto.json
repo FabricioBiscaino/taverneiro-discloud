@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.5.2",
+  "versao": "3.5.3",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -412,8 +412,8 @@
     },
     {
       "nome": "src/index.js",
-      "bytes": 13827,
-      "sha256": "c154647b309621b88ea9d1c2a7df2299247cd1e3589306f1c2a34fda34d06b0a"
+      "bytes": 13935,
+      "sha256": "88f7860bf6a4f1de5418ea53273c2295a184eb3bb7750a23221fa269889065df"
     },
     {
       "nome": "src/mentor-card.js",
@@ -427,8 +427,8 @@
     },
     {
       "nome": "src/music-errors.js",
-      "bytes": 1551,
-      "sha256": "b7388725a41742dbe63d65db1c2f0fcdc4cbc073252517ebdce8d165b0bff792"
+      "bytes": 1813,
+      "sha256": "467a7e302f34072aaa32f24a8318b19cb329b8ce4af4e0b627970b6ee05549a5"
     },
     {
       "nome": "src/music-votes.js",
@@ -437,8 +437,8 @@
     },
     {
       "nome": "src/music.js",
-      "bytes": 28713,
-      "sha256": "5817d53001a47647e091d8b71a5529c6aafe27efbf2bd7d8d40808a56f665f70"
+      "bytes": 30050,
+      "sha256": "62471ca84dbf292286d1cbe777838aee88eab8908c9fcb65c3ac74547fc761a8"
     },
     {
       "nome": "src/panel-auth.js",
@@ -492,8 +492,8 @@
     },
     {
       "nome": "src/panel-page.js",
-      "bytes": 22437,
-      "sha256": "0dc0043e4429a6ab4e0d167466d2f426681c14e5b7bbb77afbcd19a89982e479"
+      "bytes": 22628,
+      "sha256": "58268099d1a0ef6e3ecf3f5bacba56227ee7578c85d424a4511496ddd1962ad0"
     },
     {
       "nome": "src/panel-previews.js",
@@ -502,8 +502,8 @@
     },
     {
       "nome": "src/panel-server.js",
-      "bytes": 32528,
-      "sha256": "0729ad1ea15c3ca30f0bf321c12e68a59df27a174eb3aa1efad95257331c1629"
+      "bytes": 33195,
+      "sha256": "9c98da0d3373650215249393e51e099f1497a2e06af849e01bb50a5e57e5f438"
     },
     {
       "nome": "src/panel-settings.js",
@@ -682,8 +682,8 @@
     },
     {
       "nome": "src/vault.js",
-      "bytes": 4846,
-      "sha256": "918da3d6b2997c6a8b51f7d3877b55963116596b22dfb3ed792ba1cf3aa357e1"
+      "bytes": 5030,
+      "sha256": "cd5c6385953b45094ee9bdbd5b5f1c37fadb128d07dc2e411ce8155e5a94c8b0"
     },
     {
       "nome": "src/xp-event-bonus.js",
@@ -709,6 +709,21 @@
       "nome": "src/xp.js",
       "bytes": 8158,
       "sha256": "3375c60ae7a8c2f7a4a5051f9b4adec34e37866ac800295d1f2e595793293bf2"
+    },
+    {
+      "nome": "src/youtube-access.js",
+      "bytes": 4278,
+      "sha256": "f7702f35c0eaec9fa7af0fc0d076c09226a265d3e7d8e6c6fd1018b12f433d0f"
+    },
+    {
+      "nome": "src/youtube-panel-page.js",
+      "bytes": 4932,
+      "sha256": "8dbfcca4dec1165cc627078a59e6c3fe41eeba0ac25c808ddb588af05ac1bcb7"
+    },
+    {
+      "nome": "src/youtube-panel.js",
+      "bytes": 3823,
+      "sha256": "13fda872983ca8a0c18883e609e2f65de16aa6580ff54ac471dfbcc74d3f99da"
     },
     {
       "nome": "scripts/Configurar.ps1",
@@ -828,7 +843,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 41869,
-      "sha256": "07795234b3db5b8c558a0c800f4d1302a5bb1fa4480d3f39faaf1cfd5ffc9ff8"
+      "sha256": "ffaeff7f4b8e7bd92b007b95a5dcc53ff25eeeb49f0dcf1f69ca3d1be14d9df0"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -938,17 +953,17 @@
     {
       "nome": "package.json",
       "bytes": 807,
-      "sha256": "309aa344c396ef02b72c843b1a2bb1c4d1fb29d541ab869cd015b1ce589667f5"
+      "sha256": "6c74cec56aa2033747a10cd7bd81e1449d4b274330dcd15f53e2df6bd2348e01"
     },
     {
       "nome": "package-lock.json",
       "bytes": 41869,
-      "sha256": "07795234b3db5b8c558a0c800f4d1302a5bb1fa4480d3f39faaf1cfd5ffc9ff8"
+      "sha256": "ffaeff7f4b8e7bd92b007b95a5dcc53ff25eeeb49f0dcf1f69ca3d1be14d9df0"
     },
     {
       "nome": "requirements.txt",
-      "bytes": 28,
-      "sha256": "5ddc294c7868e5039f3b060035c6bd92cd28fb067dd3b1be15fc3c749eccf842"
+      "bytes": 27,
+      "sha256": "57b1c580146cc1b36b1810269b3dcc8a5140eaed4c3c57f3c2592b5c99158384"
     },
     {
       "nome": "config.example.json",
@@ -997,8 +1012,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 8378,
-      "sha256": "36d01e5381dffdebb72c974abd0d3210d2341b8716ad92844211f576b896ef5f"
+      "bytes": 10751,
+      "sha256": "da385b1ada721243e7e5e447ae3f3733c1cf8373fa69dda2e3779c91658fac08"
     }
   ]
 }

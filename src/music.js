@@ -1,6 +1,7 @@
 import { messageText } from './message-templates.js';
 import { randomBytes } from 'node:crypto';
 import { skipVoteStatus } from './music-votes.js';
+import { YoutubeAccess } from './youtube-access.js';
 import { audioFailure, audioFailureMessage } from './music-errors.js';
 /**
  * Fila, reprodução e controles da Mesa do Bardo.
@@ -47,7 +48,7 @@ export function ytCommand() {
     args: ['-m', 'yt_dlp'],
   };
 }
-const ytArgs = [
+export const ytArgs = [
   '--ignore-config',
   '--no-cache-dir',
   '--no-playlist',
@@ -80,7 +81,7 @@ export function classifyInput(query) {
   return { type: 'youtube', input: `ytsearch1:${input}` };
 }
 
-export async function resolveTrack(query, maxMinutes = 120) {
+export async function resolveTrack(query, maxMinutes = 120, access = new YoutubeAccess(), run = exec) {
   const source = classifyInput(query);
   if (source.type === 'audio')
     return {
@@ -91,19 +92,24 @@ export async function resolveTrack(query, maxMinutes = 120) {
     };
   const cmd = ytCommand();
   let result;
+  const session = access.prepare();
   try {
-    const { stdout } = await exec(
+    const { stdout } = await run(
       cmd.command,
-      [...cmd.args, ...ytArgs, '--dump-single-json', '--skip-download', '--', source.input],
-      { timeout: 45000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+      [...cmd.args, ...ytArgs, ...session.args, '--dump-single-json', '--skip-download', '--', source.input],
+      { timeout: 45000, windowsHide: true, maxBuffer: 8 * 1024 * 1024, env: session.env },
     );
     const raw = JSON.parse(stdout);
     result = raw.entries ? raw.entries.find(Boolean) : raw;
-  } catch {
+  } catch (error) {
+    const category = audioFailureMessage(String(error.stderr ?? ''), 'youtube');
+    if (category) throw new UserError(audioFailure(category).message);
     throw new UserError(
       'Não consegui acessar essa música. Verifique a instalação do yt-dlp e tente outro vídeo público ou um anexo de áudio. Algumas fontes bloqueiam bots.',
     );
-  }
+  } finally { session.dispose(); }
+  if (access.configured() && !['public', 'unlisted'].includes(result?.availability))
+    throw new UserError('Escolha um vídeo público ou não listado. O bot não reproduz conteúdo privado da conta autenticada.');
   if (
     !result?.id ||
     result.is_live ||
@@ -175,6 +181,7 @@ export class MusicService {
     this.audio = {
       spawn, createAudioPlayer, createAudioResource, entersState, joinVoiceChannel, ...audio,
     };
+    this.youtube = new YoutubeAccess({ vault: audio.vault, dataDir: audio.dataDir });
     this.client = client;
     this.config = configStore;
     this.sessions = new Map();
@@ -182,6 +189,9 @@ export class MusicService {
     this.pending = new Set();
     this.publications =
       publications ?? new PublicationMaintenance(client, configStore, undefined, log);
+  }
+  resolveTrack(query, maxMinutes = this.config.data.musica.maximoMinutos) {
+    return resolveTrack(query, maxMinutes, this.youtube);
   }
   async memberAndVoice(i) {
     const cfg = this.config.data;
@@ -304,14 +314,21 @@ export class MusicService {
       queueMicrotask(() => this.advance(s).catch(this.log));
     }
   }
+  releaseYoutubeAccess(access) {
+    try { access?.dispose(); }
+    catch { this.log(new Error('Não foi possível remover uma sessão temporária do YouTube. Confira a pasta privada de dados.')); }
+  }
   cleanupAudio(s) {
     const processes = s.processes;
     s.processes = [];
+    const access = s.youtubeAccess;
+    s.youtubeAccess = null;
     for (const process of processes) {
       process.stdout?.unpipe();
       process.stdin?.destroy();
       if (process.exitCode === null) process.kill();
     }
+    this.releaseYoutubeAccess(access);
   }
   notify(s, content, components = [], track = null) {
     if (!isCommandEnabled(this.config.data, 'musica') || s.closed) return Promise.resolve();
@@ -341,7 +358,7 @@ export class MusicService {
     try {
       const { channel } = await this.memberAndVoice(i);
       const track = {
-        ...(await resolveTrack(query, this.config.data.musica.maximoMinutos)),
+        ...(await this.resolveTrack(query)),
         requestedBy: i.user.id,
       };
       // A pessoa pode sair ou mudar de sala enquanto a fonte é consultada.
@@ -453,7 +470,7 @@ export class MusicService {
         // Apenas uma janela curta em memória; nunca registre ou persista a saída bruta da fonte.
         diagnostic = (diagnostic + bytes.toString()).slice(-4096);
         const category = audioFailureMessage(diagnostic, kind);
-        if (category && s.failureCategory !== 'blocked') s.failureCategory = category;
+        if (category && !['blocked', 'auth'].includes(s.failureCategory)) s.failureCategory = category;
       });
       process.on('error', () => {
         if (!active()) return;
@@ -475,11 +492,14 @@ export class MusicService {
       const args = ['-hide_banner', '-loglevel', 'error'];
       if (track.source === 'youtube') {
         const cmd = ytCommand();
+        const access = this.youtube.prepare();
+        s.youtubeAccess = access;
         source = this.audio.spawn(
           cmd.command,
           [
             ...cmd.args,
             ...ytArgs,
+            ...access.args,
             '-f',
             'bestaudio/best',
             '--no-progress',
@@ -490,10 +510,11 @@ export class MusicService {
             '--',
             track.url,
           ],
-          { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+          { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: access.env },
         );
         input = 'pipe:0';
         s.processes.push(source);
+        source.once('close', () => this.releaseYoutubeAccess(access));
         watch(source, 'youtube');
       } else
         args.push(
@@ -545,9 +566,9 @@ export class MusicService {
         }, 60000);
         s.startTimer.unref?.();
       }
-    } catch {
+    } catch (error) {
       if (active()) {
-        s.failureCategory = 'unavailable';
+        s.failureCategory = error.code === 'MUSIC_auth' ? 'auth' : 'unavailable';
         this.finishTrack(s, token, true);
       }
       return;
