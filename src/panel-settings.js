@@ -610,6 +610,8 @@ export function validateSettingsPatch(current, values, { channels = [], roles = 
             ? ch.botCanManageApprovals === true
             : def.capability === 'sourceView'
               ? ch.botCanView === true
+              : def.capability === 'publish'
+                ? ch.botCanPublish === true
               : def.capability && !(next.mesas?.ativo && isCommandEnabled(next, 'mesa'))
                 ? true
                 : def.capability === 'manageVoice'

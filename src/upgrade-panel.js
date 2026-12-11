@@ -66,7 +66,13 @@ export const UPGRADE_FIELDS = [
     [0],
     'private',
   ),
-  ch('⚔️ Formar Grupo', 'grupos.canalDivulgacaoId', 'Canal para divulgar vagas'),
+  f('⚔️ Formar Grupo', 'grupos.canaisDivulgacao', 'Canais para divulgar e mencionar os grupos', 'channels', [], {
+    channelTypes: [0], visibility: 'public', capability: 'publish',
+  }),
+  n('⚔️ Formar Grupo', 'grupos.divulgarAntecedenciaMinutos', 'Iniciar os avisos antes da partida (minutos)', 120, 5, 1440),
+  n('⚔️ Formar Grupo', 'grupos.divulgarAntesIntervaloMinutos', 'Intervalo dos avisos antes da partida (minutos)', 60, 5, 1440),
+  n('⚔️ Formar Grupo', 'grupos.divulgarDuranteIntervaloMinutos', 'Intervalo dos avisos durante a partida (minutos)', 30, 5, 1440),
+  n('⚔️ Formar Grupo', 'grupos.divulgarAteMinutos', 'Encerrar os avisos após o início (minutos; zero = sem avisos durante)', 60, 0, 1440),
   n(
     '⚔️ Formar Grupo',
     'grupos.antesSegundos',
@@ -90,14 +96,6 @@ export const UPGRADE_FIELDS = [
     3600,
     60,
     86400,
-  ),
-  n(
-    '⚔️ Formar Grupo',
-    'grupos.divulgarIntervaloMinutos',
-    'Intervalo mínimo entre divulgações (minutos)',
-    30,
-    5,
-    1440,
   ),
   f('⚔️ Formar Grupo', 'grupos.mencao', 'Menção ao divulgar vaga', 'enum', 'nenhuma', {
     choices: ['nenhuma', 'cargo', 'here', 'everyone'],

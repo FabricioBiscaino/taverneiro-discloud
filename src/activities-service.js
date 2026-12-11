@@ -41,6 +41,7 @@ import { PANEL_MODULES, activityFunctionEnabled } from './panel-settings.js';
 import { embed, UserError, requirePermission } from './utils.js';
 import { isCommandEnabled, activityCommandEnabled } from './command-visibility.js';
 import { bindPublication, validatePublication } from './publication-bindings.js';
+import { groupAdvertisementChannels } from './upgrade-settings.js';
 import { cardTextVersion } from './card-text.js';
 
 export function migrateActivities(config, defaults = {}) {
@@ -298,12 +299,16 @@ export class ActivitiesService {
     if (parts.length !== 4 || parts[0] !== 'ativ') return false;
     const [, tipo, id, action] = parts,
       r = this.data.registros[id];
+    const advertised = tipo === 'grupo' && r?.divulgacoes?.[i.channelId];
+    const bound = r?.canal === i.channelId && r?.mensagem === i.message.id;
+    const advertisementBound = advertised && advertised.canal === i.channelId &&
+      advertised.mensagem === i.message.id && advertised.geracao === r.geracao && !advertised.inativa &&
+      groupAdvertisementChannels(this.config.melhorias?.grupos ?? {}).includes(i.channelId);
     return (
       !!r &&
       r.guildId === i.guildId &&
       r.tipo === tipo &&
-      r.canal === i.channelId &&
-      r.mensagem === i.message.id &&
+      (bound || advertisementBound) &&
       !!BUTTON_ACTIONS[tipo]?.includes(action)
     );
   }
