@@ -159,6 +159,7 @@ export class CommunityUpgrades {
       if (j.details?.organizador && r.criador !== j.user) return false;
       if (j.details?.minutes && (r.confirmacao || r.status !== 'aberto')) return false;
       if (j.details?.reserva && r.reservas?.[j.user]?.token !== j.details.reserva) return false;
+      if (j.details?.presencaGrupo && !this.groups.attendance.valid(r, j.user, j.details.presencaGrupo)) return false;
     }
     if (j.func === 'mentor' && j.generation !== undefined) {
       const r = this.s.data.pedidosMentoria[j.record];
@@ -285,7 +286,9 @@ export class CommunityUpgrades {
       if (j.func === 'grupo') {
         ensure(r.geracao === j.generation, 'O grupo foi alterado.');
         this.groups.init(r);
-        if (action === 'manter' || action === 'volto')
+        if (j.details?.presencaGrupo)
+          result = await this.groups.attendance.respond(r, i.user.id, j.details.presencaGrupo, action === 'presenca_sim');
+        else if (action === 'manter' || action === 'volto')
           result = await this.groups.keep(r, i.user.id);
         else if (action === 'reagendar')
           result = await this.groups.reschedule(

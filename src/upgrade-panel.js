@@ -57,8 +57,9 @@ export const UPGRADE_FIELDS = [
     UPGRADE_DEFAULTS.atendimento.categorias,
   ),
   f('⚔️ Formar Grupo', 'grupos.salas', 'Criar sala reservada aos confirmados', 'boolean', true),
+  f('⚔️ Formar Grupo', 'grupos.salaEsperaAutomatica', 'Criar sala temporária para a fila de cada grupo', 'boolean', true),
+  f('⚔️ Formar Grupo', 'grupos.confirmarParticipacao', 'Confirmar participação por mensagem privada antes do início', 'boolean', true),
   ch('⚔️ Formar Grupo', 'grupos.categoriaId', 'Categoria das salas de grupo', [4], 'any'),
-  ch('⚔️ Formar Grupo', 'grupos.salaEsperaId', 'Sala de espera para mover confirmados', [2]),
   ch(
     '⚔️ Formar Grupo',
     'grupos.canalEquipeId',
@@ -80,14 +81,6 @@ export const UPGRADE_FIELDS = [
     3600,
     60,
     86400,
-  ),
-  n(
-    '⚔️ Formar Grupo',
-    'grupos.duranteSegundos',
-    'Prazo de reserva durante a partida (segundos)',
-    300,
-    30,
-    3600,
   ),
   n(
     '⚔️ Formar Grupo',

@@ -61,7 +61,7 @@ export class GroupVoice {
       category?.guildId === s.config.guildId && category.type === ChannelType.GuildCategory,
       'Escolha uma categoria válida para os grupos no painel.',
     );
-    const allowed = new Set([r.criador, ...r.inscritos, s.client.user.id]);
+    const allowed = new Set([...r.inscritos, s.client.user.id]);
     const crew = await this.crew(guild);
     const overwrites = [
       { id: s.config.guildId, deny: [P.ViewChannel, P.Connect] },
@@ -110,8 +110,13 @@ export class GroupVoice {
     });
     if (!ch) return;
     ensure(this.owned(ch, r), 'A sala não corresponde ao grupo salvo.');
-    const allowed = new Set([r.criador, ...r.inscritos]);
+    return this.syncPermissions(ch, r.inscritos, r.capacidade);
+  }
+  async syncPermissions(ch, participants, capacity = 0) {
+    const allowed = new Set(participants);
     const crew = new Set(await this.crew(ch.guild));
+    ensure(new Set([this.s.config.guildId, this.s.client.user.id, ...allowed, ...crew]).size <= 100,
+      'A fila excede o limite de permissões do Discord para esta sala.');
     for (const ow of ch.permissionOverwrites.cache.values())
       if (
         ow.id !== this.s.config.guildId &&
@@ -139,8 +144,77 @@ export class GroupVoice {
       )
         await member.voice.disconnect('Vaga não confirmada neste grupo');
     if (!this.up.enabled('grupo')) return;
-    await ch.setUserLimit(r.capacidade);
+    await ch.setUserLimit(capacity);
     return ch;
+  }
+  waiting(r) {
+    return [...new Set([...r.espera, ...Object.keys(r.reservas), ...Object.keys(r.reconfirmacoes)])]
+      .filter(id => !r.inscritos.includes(id));
+  }
+  ownedWaiting(ch, r) {
+    return r.salaEsperaCriada && ch?.id === r.salaEspera && ch.guildId === this.s.config.guildId &&
+      ch.type === ChannelType.GuildVoice && ch.parentId === r.salaEsperaCategoria;
+  }
+  async syncWaiting(r) {
+    const waiting = this.waiting(r);
+    if (!waiting.length || !['aberto', 'em_jogo'].includes(r.status) ||
+        !this.up.cfg.grupos.salas || this.up.cfg.grupos.salaEsperaAutomatica === false) {
+      await this.cleanupWaiting(r); return null;
+    }
+    ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
+    const main = await this.ensureRoom(r);
+    if (!main) return null;
+    let ch = r.salaEspera ? await this.s.client.channels.fetch(r.salaEspera).catch(error => {
+      if (error.code === 10003) return null; throw error;
+    }) : null;
+    if (ch) ensure(this.ownedWaiting(ch, r), 'A sala de espera não corresponde ao grupo salvo.');
+    else {
+      const crew = await this.crew(main.guild), allowed = new Set([...waiting, this.s.client.user.id]);
+      const overwrites = [{ id: this.s.config.guildId, deny: [P.ViewChannel, P.Connect] },
+        ...Array.from(allowed, id => ({ id, allow: [P.ViewChannel, P.Connect, P.Speak,
+          ...(id === this.s.client.user.id ? [P.ManageChannels, P.ManageRoles, P.MoveMembers] : [])] })),
+        ...crew.filter(id => !allowed.has(id)).map(id => ({ id, allow: [P.ViewChannel, P.Connect, P.Speak] }))];
+      ensure(overwrites.length <= 100, 'A fila excede o limite de permissões da sala de espera. Peça à equipe para revisar.');
+      ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
+      ch = await main.guild.channels.create({ name: `⏳ Fila · ${r.jogo}`.slice(0, 90),
+        type: ChannelType.GuildVoice, parent: r.salaCategoria, userLimit: 0,
+        permissionOverwrites: overwrites, reason: 'Sala temporária para a fila do grupo' });
+      r.salaEspera = ch.id; r.salaEsperaCategoria = r.salaCategoria; r.salaEsperaCriada = true;
+      r.sujo = true; this.s.save();
+    }
+    for (const member of ch.members.values())
+      if (r.inscritos.includes(member.id) && member.voice.channelId === ch.id) await this.move(r, member.id);
+    await this.syncPermissions(ch, waiting);
+    return ch;
+  }
+  async moveWaiting(r, id, room = null) {
+    const ch = room ?? await this.syncWaiting(r);
+    if (!ch) return 'Sua posição na fila foi preservada.';
+    const member = await ch.guild.members.fetch(id);
+    ensure(this.up.enabled('grupo') && this.waiting(r).includes(id), 'A posição na fila mudou.');
+    if (!member.voice.channelId) return `Você está na fila. Entre em <#${ch.id}> para aguardar.`;
+    if (member.voice.channelId !== ch.id)
+      await member.voice.setChannel(ch, 'Participante aguardando uma vaga neste grupo');
+    return `Você está na fila, em <#${ch.id}>. A entrada na sala do grupo depende de aceitar uma vaga.`;
+  }
+  async cleanupWaiting(r) {
+    if (!this.up.enabled('grupo') || !r.salaEspera) return;
+    if (this.waiting(r).length && ['aberto', 'em_jogo'].includes(r.status) &&
+        this.up.cfg.grupos.salas && this.up.cfg.grupos.salaEsperaAutomatica !== false) return;
+    const ch = await this.s.client.channels.fetch(r.salaEspera).catch(error => {
+      if (error.code === 10003) return null; throw error;
+    });
+    if (ch) {
+      ensure(this.ownedWaiting(ch, r), 'A sala de espera não corresponde ao grupo salvo.');
+      for (const member of ch.members.values()) {
+        if (member.voice.channelId !== ch.id) continue;
+        if (r.inscritos.includes(member.id) && ['aberto', 'em_jogo'].includes(r.status)) await this.move(r, member.id);
+        else await member.voice.disconnect('A fila deste grupo foi encerrada');
+      }
+      ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
+      await ch.delete('Fila do grupo encerrada ou sem participantes aguardando');
+    }
+    r.salaEspera = null; r.salaEsperaCriada = false; r.sujo = true; this.s.save();
   }
   async move(r, id) {
     const ch = await this.ensureRoom(r);
@@ -155,12 +229,13 @@ export class GroupVoice {
       'A vaga ou a função mudou antes da movimentação.',
     );
     if (!member.voice.channelId)
-      return `Sua vaga está confirmada. Entre em <#${ch.id}> ou na sala de espera para ser movido.`;
+      return `Sua vaga está confirmada. Entre em <#${ch.id}> para participar.`;
     ensure(
       ch.permissionsFor(member)?.has([P.ViewChannel, P.Connect]),
       'A vaga está confirmada, mas falta acesso à sala. Avise a equipe.',
     );
-    await member.voice.setChannel(ch, 'Participante aceitou a vaga no grupo');
+    if (member.voice.channelId !== ch.id)
+      await member.voice.setChannel(ch, 'Participante aceitou a vaga no grupo');
     return `Vaga confirmada. Você foi movido para <#${ch.id}>.`;
   }
   async cleanup(r) {
