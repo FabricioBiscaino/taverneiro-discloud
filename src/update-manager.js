@@ -381,7 +381,7 @@ export class UpdateManager {
       const { file, folder, job } = this.job(data.id),
         store = this.store();
       if (
-        data.confirmacao !== 'ATUALIZAR' ||
+        data.confirmado !== true ||
         data.planoHash !== job.planHash ||
         job.estado !== 'preparada' ||
         store.data.ultimoJob !== job.id ||
@@ -390,7 +390,7 @@ export class UpdateManager {
         this.clock() - job.criado > 1800000
       )
         throw new UserError(
-          'Confira a revisão: prepare novamente e digite ATUALIZAR para confirmar.',
+          'Confira a revisão: prepare o pacote novamente e confirme a instalação pelo botão.',
         );
       if (job.plan.personalizados.length && data.substituirPersonalizados !== true)
         throw new UserError(
