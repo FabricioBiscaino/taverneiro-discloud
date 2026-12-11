@@ -15,6 +15,11 @@ export const UPGRADE_DEFAULTS = {
     duranteSegundos: 300,
     reconfirmarSegundos: 3600,
     canalDivulgacaoId: '',
+    canaisDivulgacao: [],
+    divulgarAntecedenciaMinutos: 120,
+    divulgarAntesIntervaloMinutos: 60,
+    divulgarDuranteIntervaloMinutos: 30,
+    divulgarAteMinutos: 60,
     mencao: 'nenhuma',
     cargoVagas: '',
     divulgarIntervaloMinutos: 30,
@@ -65,8 +70,14 @@ export const UPGRADE_DEFAULTS = {
 };
 export function migrateUpgrades(config) {
   const old = (config.melhorias ??= {});
+  if (old.grupos && old.grupos.canaisDivulgacao === undefined)
+    old.grupos.canaisDivulgacao = old.grupos.canalDivulgacaoId ? [old.grupos.canalDivulgacaoId] : [];
   for (const [key, value] of Object.entries(UPGRADE_DEFAULTS))
     config.melhorias[key] = { ...structuredClone(value), ...old[key] };
+}
+export function groupAdvertisementChannels(config) {
+  const ids = config.canaisDivulgacao ?? (config.canalDivulgacaoId ? [config.canalDivulgacaoId] : []);
+  return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === 'string' && /^\d{17,20}$/.test(id)))].slice(0, 50) : [];
 }
 export const newUpgradeData = () => ({
   acoes: {},

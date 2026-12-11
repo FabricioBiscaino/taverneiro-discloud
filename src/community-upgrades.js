@@ -6,7 +6,7 @@ import { ensure } from './activities-core.js';
 import { plain, stamp } from './activities-cards.js';
 import { isCommandEnabled } from './command-visibility.js';
 import { activityFunctionEnabled } from './panel-settings.js';
-import { migrateUpgrades, newUpgradeData } from './upgrade-settings.js';
+import { migrateUpgrades, newUpgradeData, groupAdvertisementChannels } from './upgrade-settings.js';
 import { actionButtons, actionForm, field } from './upgrade-ui.js';
 import { GroupService } from './group-service.js';
 import { FeatureExtensions } from './feature-extensions.js';
@@ -359,11 +359,13 @@ export class CommunityUpgrades {
   async publicJoin(i) {
     const [, id, gen, action] = i.customId.split(':'),
       r = this.s.lookup(id, 'grupo');
+    const publication = r.divulgacoes ? r.divulgacoes[i.channelId] : r.divulgacao;
     ensure(
       action === 'entrar' &&
         r.geracao === Number(gen) &&
-        r.divulgacao?.mensagem === i.message?.id &&
-        r.divulgacao?.canal === i.channelId &&
+        publication?.mensagem === i.message?.id &&
+        publication?.canal === i.channelId &&
+        groupAdvertisementChannels(this.cfg.grupos).includes(i.channelId) &&
         i.guildId === this.s.config.guildId &&
         i.message.author.id === this.s.client.user.id,
       'Este aviso não corresponde ao grupo atual.',

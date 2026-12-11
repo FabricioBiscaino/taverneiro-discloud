@@ -1,10 +1,11 @@
 import { publicCode } from './activity-codes.js';
 /** Grupos com reserva de vaga, confirmação explícita e uma única mudança de horário. */
-import { randomBytes } from 'node:crypto';
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { randomBytes, createHash } from 'node:crypto';
 import { ensure, parseBrasilia } from './activities-core.js';
-import { plain, stamp, mention } from './activities-cards.js';
+import { plain, stamp, mention, activityCard } from './activities-cards.js';
 import { GroupVoice } from './group-voice.js';
+import { groupAdvertisementChannels } from './upgrade-settings.js';
+import { groupAdvertisementSlot } from './group-advertisements.js';
 const live = (r) => ['aberto', 'em_jogo'].includes(r.status);
 export class GroupService {
   constructor(up) {
@@ -20,6 +21,12 @@ export class GroupService {
     r.reconfirmacoes ??= {};
     r.inscritos ??= [];
     r.espera ??= [];
+    if (!r.divulgacoes) {
+      r.divulgacoes = {};
+      if (r.divulgacao?.canal && r.divulgacao?.mensagem)
+        r.divulgacoes[r.divulgacao.canal] = { ...r.divulgacao,
+          slot: groupAdvertisementSlot(r, this.up.cfg.grupos, r.ultimaDivulgacao)?.key };
+    }
     return r;
   }
   reserved(r) {
@@ -293,59 +300,16 @@ export class GroupService {
   async advertise(r) {
     const cfg = this.up.cfg.grupos;
     if (!this.up.enabled('grupo')) return;
+    this.init(r);
     const available =
       live(r) && this.free(r) > 0 && !r.espera.length && !this.reserved(r) && !r.salaVaziaDesde;
-    if (!cfg.canalDivulgacaoId) return;
-    if (!available) {
-      if (r.divulgacao) {
-        const ch = await this.s.client.channels.fetch(r.divulgacao.canal);
-        const msg = await ch.messages.fetch(r.divulgacao.mensagem).catch((e) => {
-          if (e.code === 10008) return null;
-          throw e;
-        });
-        if (msg?.author.id === this.s.client.user.id)
-          await msg.edit({
-            ...this.s.view(
-              '⚔️ ' + plain(r.jogo),
-              this.info(r) +
-                '\n' +
-                (live(r)
-                  ? 'Sem vagas livres. Entre pelo card do grupo para aguardar na fila.'
-                  : 'Grupo encerrado.'),
-            ),
-            components: [],
-            allowedMentions: { parse: [] },
-          });
-      }
-      return;
-    }
-    const ch = await this.s.channel('grupos', null, cfg.canalDivulgacaoId);
-    const payload = {
-      ...this.s.view(
-        '⚔️ A aventura precisa de reforços!',
-        `${this.info(r)}\n**Vagas disponíveis:** ${this.free(r)}\n${r.status === 'em_jogo' ? 'Partida em andamento.' : 'Inscrições abertas.'}`,
-      ),
-      components: [
-        new ActionRowBuilder().addComponents(
-          new ButtonBuilder()
-            .setCustomId(`gp:${r.id}:${r.geracao}:entrar`)
-            .setLabel('Participar do grupo')
-            .setStyle(ButtonStyle.Success),
-        ),
-      ],
-    };
-    if (r.divulgacao?.canal === ch.id) {
-      const old = await ch.messages.fetch(r.divulgacao.mensagem).catch((e) => {
-        if (e.code === 10008) return null;
-        throw e;
-      });
-      if (old && old.author.id === this.s.client.user.id) await old.edit(payload);
-    }
-    if (
-      r.ultimaDivulgacao &&
-      this.s.now() - r.ultimaDivulgacao < cfg.divulgarIntervaloMinutos * 60000
-    )
-      return;
+    const channels = new Set(groupAdvertisementChannels(cfg));
+    const slot = live(r) ? groupAdvertisementSlot(r, cfg, this.s.now()) : null;
+    const payload = activityCard(r);
+    // A hora de renderização muda a cada ciclo; só mudanças do card exigem edição.
+    const signature = JSON.stringify({ ...payload, embeds: payload.embeds.map(embed => {
+      const { timestamp, ...data } = embed.toJSON(); return data;
+    }) });
     const mentionText =
       cfg.mencao === 'everyone'
         ? '@everyone'
@@ -354,17 +318,50 @@ export class GroupService {
           : cfg.mencao === 'cargo' && cfg.cargoVagas
             ? `<@&${cfg.cargoVagas}>`
             : '';
-    const m = await ch.send({
-      ...payload,
-      content: mentionText || undefined,
-      allowedMentions: {
-        parse: ['everyone', 'here'].includes(cfg.mencao) ? ['everyone'] : [],
-        roles: cfg.mencao === 'cargo' ? [cfg.cargoVagas] : [],
-      },
-    });
-    r.divulgacao = { canal: ch.id, mensagem: m.id };
-    r.ultimaDivulgacao = this.s.now();
-    this.s.save();
+    for (const id of new Set([...Object.keys(r.divulgacoes), ...channels])) {
+      try {
+        const ref = r.divulgacoes[id], active = channels.has(id) && live(r);
+        if (!ref && (!active || !available || !slot)) continue;
+        const alreadySent = ref?.slot === slot?.key || (ref?.inicio === r.inicio &&
+          ref?.geracao === r.geracao && Number.isFinite(ref?.horario) && slot && ref.horario >= slot.at);
+        if (ref?.assinatura === signature && (active
+          ? !ref.inativa && (!slot || alreadySent || !available)
+          : ref.inativa)) continue;
+        const ch = await this.s.channel('grupos', null, id);
+        const old = ref?.mensagem ? await ch.messages.fetch(ref.mensagem).catch(error => {
+          if (error.code === 10008) return null;
+          throw error;
+        }) : null;
+        ensure(!old || old.author.id === this.s.client.user.id, 'O aviso registrado não pertence ao Taverneiro.');
+        if (!active) {
+          if (old && (!ref.inativa || ref.assinatura !== signature)) {
+            await old.edit({ ...payload, content: '', components: channels.has(id) ? payload.components : [],
+              allowedMentions: { parse: [], users: [], roles: [] } });
+            ref.inativa = true; ref.assinatura = signature; this.s.save();
+          }
+          continue;
+        }
+        if (!slot || alreadySent || !available) {
+          if (old && (ref.inativa || ref.assinatura !== signature)) {
+            await old.edit({ ...payload, allowedMentions: { parse: [], users: [], roles: [] } });
+            ref.inativa = false; ref.assinatura = signature; ref.geracao = r.geracao; this.s.save();
+          }
+          continue;
+        }
+        // Só publica se conseguiu retirar o aviso anterior; falha na exclusão não duplica.
+        if (old) await old.delete().catch(error => { if (error.code !== 10008) throw error; });
+        const nonce = BigInt('0x' + createHash('sha256').update(
+          `${this.s.config.guildId}:${r.id}:${id}:${slot.key}`).digest('hex').slice(0, 16)).toString();
+        const m = await ch.send({ ...payload, content: mentionText || undefined, nonce, enforceNonce: true,
+          allowedMentions: { parse: ['everyone', 'here'].includes(cfg.mencao) ? ['everyone'] : [],
+            roles: cfg.mencao === 'cargo' && cfg.cargoVagas ? [cfg.cargoVagas] : [], users: [] } });
+        r.divulgacoes[id] = { canal: id, mensagem: m.id, slot: slot.key, horario: slot.at,
+          inicio: r.inicio, geracao: r.geracao, assinatura: signature, inativa: false };
+        r.divulgacao = { canal: id, mensagem: m.id };
+        r.ultimaDivulgacao = this.s.now();
+        this.s.save();
+      } catch (error) { this.s.recordFailure('grupo_divulgacao', error); }
+    }
   }
   async tick() {
     for (const r of Object.values(this.s.data.registros).filter((r) => r.tipo === 'grupo')) {

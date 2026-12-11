@@ -138,6 +138,7 @@ export function applyPanelValues(current, values) {
         'xp.canaisTexto',
         'auditoria.canais',
         'auditoria.categorias',
+        'melhorias.grupos.canaisDivulgacao',
       ].includes(key)
     ) {
       if (

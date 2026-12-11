@@ -231,3 +231,33 @@ faixa e a resposta aos comandos podem aguardar o processo principal.
 
 Instale a versão pelo atualizador do portal. Não é necessário reenviar arquivos
 pela opção Commit da Discloud, alterar tabelas ou cadastrar novamente o bot.
+
+## Divulgação dos grupos pelo portal (3.6.10)
+
+Em **Formar Grupo**, o administrador escolhe vários canais públicos de texto,
+o tipo de menção e os intervalos relativos ao início de cada partida. O padrão
+começa 120 minutos antes, com intervalo de 60 minutos antes do início, e avisa
+a cada 30 minutos durante a primeira hora de jogo. Não há novo aviso exatamente
+no início. Para uma partida às 19h, o exemplo é 17h, 18h, 19h30 e 20h; para outros
+horários, os mesmos deslocamentos são calculados automaticamente, inclusive
+quando atravessam a meia-noite. Os controles existem somente no portal.
+
+Cada grupo mantém um aviso ativo por canal. No próximo horário devido, o bot apaga
+seu próprio aviso anterior e publica o novo com a menção permitida. Editar uma mensagem
+não gera outra notificação no Discord, por isso apenas atualizações de situação são
+feitas por edição silenciosa. Se a exclusão falhar, o envio naquele canal é adiado
+para evitar duplicação; os demais canais continuam. Um identificador de envio ajuda
+o Discord a reconhecer novas tentativas recentes da mesma publicação.
+
+O aviso usa o mesmo card da criação do grupo, incluindo detalhes, participantes,
+fila, reservas, sala e os botões de participar, sair e encerrar. As permissões originais
+continuam válidas; encerrar exige organizador ou equipe. Apenas mensagens registradas
+como aviso atual naquele canal aceitam os botões, e mensagens substituídas são recusadas.
+
+O agendamento é conferido a cada 30 segundos. O último aviso aceita até um minuto
+de atraso desse ciclo. Horários perdidos não são reproduzidos em sequência após
+reinício, e os horários já enviados são preservados nos registros existentes.
+Grupos encerrados, lotados, com reservas, fila ou sala vazia não recebem divulgação.
+Ao retirar um canal da seleção, seu aviso antigo perde os botões; limpar a seleção
+desativa todos os destinos. O canal único de versões anteriores é preservado na
+primeira leitura, sem substituir escolhas posteriores. Não há alteração de tabelas.
