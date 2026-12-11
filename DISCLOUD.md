@@ -83,7 +83,9 @@ Discord. Moderação, integrações externas e reprodução real no canal não s
 
 O áudio continua no canal de voz, pelos mesmos `/musica tocar` e `/playlist tocar`.
 Se a conexão da hospedagem receber “Sign in to confirm you're not a bot”, abra
-**Música → Acesso ao YouTube**. Cadastre pelo próprio portal o arquivo Netscape de
+**Música → Acesso ao YouTube → Configurar acesso ao YouTube**. O status fica visível;
+os campos de cadastro, teste e remoção ficam em **Configurações avançadas**, recolhidas
+por padrão. Cadastre pelo próprio portal o arquivo Netscape de
 cookies de **youtube.com**, de uma conta dedicada. O limite é de 64 KB; cookies de
 outros domínios e sessões sem autenticação válida são recusados. Não envie o arquivo
 pelo chat, GitHub, Releases ou formulário de variáveis da Discloud.

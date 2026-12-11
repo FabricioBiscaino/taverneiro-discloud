@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.5.4",
+  "versao": "3.5.5",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -717,8 +717,8 @@
     },
     {
       "nome": "src/youtube-panel-page.js",
-      "bytes": 4932,
-      "sha256": "8dbfcca4dec1165cc627078a59e6c3fe41eeba0ac25c808ddb588af05ac1bcb7"
+      "bytes": 5618,
+      "sha256": "e16ea32081979a57036314afb7927cb9e591d630e7264573dfcbe1048fe0d9d0"
     },
     {
       "nome": "src/youtube-panel.js",
@@ -848,7 +848,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 41869,
-      "sha256": "cbd9a78c9780c0e4a06270d321b27e17127ebb4efb640c6c08446b2acb662734"
+      "sha256": "ba46d508b1475b1c90ca921645ffac6361d27a22e5750e7c50bbd3af2067927b"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -958,12 +958,12 @@
     {
       "nome": "package.json",
       "bytes": 807,
-      "sha256": "d9994b822112df586792c5a84c94423443526d95862e119370cec51924776f7b"
+      "sha256": "5aa8667fb5b5880af11b956cc4c9722d060540913ae6b2ed34245a12f4980ce7"
     },
     {
       "nome": "package-lock.json",
       "bytes": 41869,
-      "sha256": "cbd9a78c9780c0e4a06270d321b27e17127ebb4efb640c6c08446b2acb662734"
+      "sha256": "ba46d508b1475b1c90ca921645ffac6361d27a22e5750e7c50bbd3af2067927b"
     },
     {
       "nome": "requirements.txt",
@@ -1017,8 +1017,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 11861,
-      "sha256": "3309ca5f0ff6238c262d41fd3cebf90a77ee6c26bc7f6e0abb88402a60c2a2f6"
+      "bytes": 12024,
+      "sha256": "4ba7a9ee646456b0daffa4acafddd8ecb3ef0ee708058140b240d0615e8bda7c"
     }
   ]
 }
