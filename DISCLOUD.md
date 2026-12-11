@@ -73,6 +73,14 @@ GitHub são respeitados, falhas permitem nova tentativa e a manutenção suspend
 consultas. Desativar os avisos suspende as consultas automáticas. A instalação não
 acontece sozinha: preparação, revisão e confirmação continuam obrigatórias.
 
+A partir da versão 3.5.9, a instalação é autorizada pelo botão **Confirmar
+instalação**, sem digitar ATUALIZAR. A autorização continua vinculada ao pacote e
+ao hash do plano revisado, com administrador revalidado, origem e CSRF conferidos,
+backup e histórico preservados. A recuperação de uma versão anterior mantém a
+confirmação RECUPERAR por restaurar também dados do backup. Ao atualizar uma
+instalação mais antiga para 3.5.9, a primeira confirmação ainda segue a interface
+antiga; o novo botão passa a valer depois que a versão for instalada.
+
 ## Limites desta preparação
 
 O backup de produção e as credenciais não fazem parte do repositório. A migração do bot real só pode ser concluída depois de recebê-los e parar a instância antiga. Os testes locais usam apenas dados fictícios, sem login nem publicações reais no Discord.
