@@ -130,6 +130,8 @@ function restoreCode(job) {
   }
 }
 function restoreData(job) {
+  if (job.databaseBackend === 'mysql')
+    throw Error('A recuperação MySQL exige o supervisor Discloud compatível. Não substituir o SQLite antigo.');
   if (
     !job.databaseBackup ||
     path.dirname(job.databaseBackup) !== path.resolve(job.dataDir, 'atualizacoes', job.id) ||
@@ -381,7 +383,7 @@ async function runJob(file, options = {}) {
         marker(job);
         status(file, 'recuperando', 'Restaurando a versão anterior e o backup do banco.');
         restoreCode(job);
-        restoreData(job);
+        await (options.restoreData ?? restoreData)(job);
         if (job.dependenciesChanged) await installDeps(job.root);
         unmark(job);
       }

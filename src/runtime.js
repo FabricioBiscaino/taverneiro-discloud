@@ -8,6 +8,9 @@ import { resolve, relative, isAbsolute } from 'node:path';
 import { parse } from 'dotenv';
 import { TavernaDatabase } from './database.js';
 import { SecretVault, PENDING_WINDOWS_INTEGRATIONS } from './vault.js';
+import { MysqlDatabase } from './mysql-database.js';
+import { mysqlConfig } from './mysql-connection.js';
+import { selectedBackend, assertTarget } from './mysql-migration.js';
 
 // runtime.json localiza a pasta de dados. Não armazene token ou Client Secret nele.
 export function runtimeDirectory(root = process.cwd()) {
@@ -22,10 +25,15 @@ export function runtimeDirectory(root = process.cwd()) {
 }
 export function openRuntime(
   root = process.cwd(),
-  { migrateToken = false, vaultOptions, dataDir: suppliedDataDir } = {},
+  { migrateToken = false, vaultOptions, dataDir: suppliedDataDir, databaseConfig } = {},
 ) {
-  const dataDir = suppliedDataDir ? resolve(root, suppliedDataDir) : runtimeDirectory(root),
-    database = new TavernaDatabase(resolve(dataDir, 'taverna.sqlite'));
+  const dataDir = suppliedDataDir ? resolve(root, suppliedDataDir) : runtimeDirectory(root);
+  let database;
+  if (selectedBackend(dataDir) === 'mysql') {
+    const config = databaseConfig ?? mysqlConfig();
+    assertTarget(dataDir, config);
+    database = new MysqlDatabase(config, dataDir);
+  } else database = new TavernaDatabase(resolve(dataDir, 'taverna.sqlite'));
   const missingLegacy = ['config', 'estado', 'xp', 'atividades'].some(
     (name) =>
       existsSync(resolve(dataDir, name + '.json')) &&

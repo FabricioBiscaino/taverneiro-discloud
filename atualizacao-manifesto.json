@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.5.9",
+  "versao": "3.6.0",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -367,13 +367,13 @@
     },
     {
       "nome": "src/data-retention.js",
-      "bytes": 12009,
-      "sha256": "a99a231f7a57bcfd2dfb5fab2504338e990ae4bc7add3df04581893a6d91e461"
+      "bytes": 12085,
+      "sha256": "1114817a3c2d2c4017667813d106a0c38363f3fe89ff2359b83290310f82e194"
     },
     {
       "nome": "src/database.js",
-      "bytes": 6763,
-      "sha256": "c92c8d6e2a71fe5af5f7ed4fa5497211167886549839ec8e85da70c032a814a1"
+      "bytes": 6789,
+      "sha256": "806795c521a6ceb5c32077e42642c3473b8bdb8e2e2b189bcc0238a97f32ea59"
     },
     {
       "nome": "src/discord-http.js",
@@ -439,6 +439,31 @@
       "nome": "src/music.js",
       "bytes": 30050,
       "sha256": "62471ca84dbf292286d1cbe777838aee88eab8908c9fcb65c3ac74547fc761a8"
+    },
+    {
+      "nome": "src/mysql-connection.js",
+      "bytes": 5595,
+      "sha256": "7161aaf92283b953cd5f53957bd0b05f6d8d3d85a155f8e74e7ca6acd1426b78"
+    },
+    {
+      "nome": "src/mysql-database.js",
+      "bytes": 6424,
+      "sha256": "1de87081931d8682b67a9914d864ef6c31c5f10dcda9320cd05cdd402dcdeab6"
+    },
+    {
+      "nome": "src/mysql-migration.js",
+      "bytes": 6577,
+      "sha256": "80ac182616126d7a203cfd93175272839ca012d4a4250e9719386844308ba147"
+    },
+    {
+      "nome": "src/mysql-schema.js",
+      "bytes": 5927,
+      "sha256": "dfd70747d28c4b795efddd74745fc0f636be54c2c0a52bc4523d6dd6cb5951c4"
+    },
+    {
+      "nome": "src/mysql-worker.js",
+      "bytes": 6527,
+      "sha256": "d8b104c002f134303a1ea85857e055657b01febd708dde54eff06f4415df6a01"
     },
     {
       "nome": "src/panel-auth.js",
@@ -507,8 +532,8 @@
     },
     {
       "nome": "src/panel-server.js",
-      "bytes": 33229,
-      "sha256": "7204cec29695ff6295e2b676724680986ef03af6da51f0d6db88b463cd84fdbd"
+      "bytes": 33324,
+      "sha256": "9d3de30654e42b5be8d908e647182e92192edec8b25dd0fb31458cbe3a883aae"
     },
     {
       "nome": "src/panel-settings.js",
@@ -572,13 +597,13 @@
     },
     {
       "nome": "src/restore.js",
-      "bytes": 2954,
-      "sha256": "d2ef9fac7fb6f84e6e53d184f8ae3197986010272f68c8d4eebb78750e9c67f0"
+      "bytes": 3184,
+      "sha256": "e44ad88258760acb280ada64c7f522a14955295adbf67e8e866c4d5635d45658"
     },
     {
       "nome": "src/runtime.js",
-      "bytes": 4247,
-      "sha256": "3d82a73bfb8e17b7ad43a20b835d6feb675b3f34277b715de9e078e87991577e"
+      "bytes": 4644,
+      "sha256": "0c1c6dca2162004c25534ddb2f0edc9dbe319838fb392bc32eb52a01f94bc411"
     },
     {
       "nome": "src/seguranca/logs.js",
@@ -657,8 +682,8 @@
     },
     {
       "nome": "src/update-manager.js",
-      "bytes": 20619,
-      "sha256": "ac04e4d8a578d7fe47920ee994b5bcb872d17d12389c87a87d53295a636a6c2d"
+      "bytes": 21643,
+      "sha256": "098da72057d744431b2937d942b2a0f19be88298e98667a95c7fa8ea1e8e424e"
     },
     {
       "nome": "src/update-panel.js",
@@ -752,8 +777,8 @@
     },
     {
       "nome": "scripts/atualizador-worker.cjs",
-      "bytes": 16055,
-      "sha256": "c6189a0c1d89eb4cb9feec0f2127a3bacb91ff2025045f7f3d9785b1a69e8710"
+      "bytes": 16241,
+      "sha256": "9d4f7e62040144e2df866d8744010d8573a04eab12ddbf912cffaf52231d6ad1"
     },
     {
       "nome": "scripts/banco.js",
@@ -782,8 +807,13 @@
     },
     {
       "nome": "scripts/discloud/bootstrap.js",
-      "bytes": 7821,
-      "sha256": "f102e1f80528c7b6e1048dd060ee01dfbbfe3fa81f7ba2fab2afea582711828e"
+      "bytes": 9346,
+      "sha256": "cf0342d5a10cdc94ca9e38743d50adc273801b5a99d0fc543ba4aa3d2d8cd4d5"
+    },
+    {
+      "nome": "scripts/discloud/mysql-update.js",
+      "bytes": 4807,
+      "sha256": "ce083bce0de23e096c6b851d2f225d6596906a7a46f7c869a67752c9eaefa4fd"
     },
     {
       "nome": "scripts/discloud/package.js",
@@ -792,13 +822,13 @@
     },
     {
       "nome": "scripts/discloud/service.js",
-      "bytes": 5236,
-      "sha256": "b5279c87a51c96a7026b66145858f849417d44aba76e7bfcec8b04052635caf1"
+      "bytes": 5256,
+      "sha256": "88abc96efc262e8f4d7662f2d62461981902e2780189d3b236d8f98341a83aab"
     },
     {
       "nome": "scripts/discloud/supervisor.js",
-      "bytes": 6967,
-      "sha256": "4db7804f76e1ac41f0ddef6dba3b3b18937f861a41316363d63469a6c1152e23"
+      "bytes": 7240,
+      "sha256": "0b4a4b0bcbba1b158e9118f061e09bcff79fea9d85fdbe069ad4e873635e243d"
     },
     {
       "nome": "scripts/discloud/update-audit.js",
@@ -852,8 +882,8 @@
     },
     {
       "nome": "assets/discloud/npm-lock.json",
-      "bytes": 41869,
-      "sha256": "698b51b2508005c8a6a5f8818a845ceb46d4b25cf0aab005676428bea2d949a4"
+      "bytes": 46678,
+      "sha256": "3c63e450064aaa30a34404922d8a2384e452a428bbce877c039955c696cfc31c"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -962,13 +992,13 @@
     },
     {
       "nome": "package.json",
-      "bytes": 807,
-      "sha256": "db5470031d8972d59d0f8dfadcf408c94371eb94f5f03e1944a90623e0bc6c89"
+      "bytes": 832,
+      "sha256": "5a7212546547a5127b6454254d3c9dbf77725caf64c6f50711a009fe0f1fa03c"
     },
     {
       "nome": "package-lock.json",
-      "bytes": 41869,
-      "sha256": "698b51b2508005c8a6a5f8818a845ceb46d4b25cf0aab005676428bea2d949a4"
+      "bytes": 46678,
+      "sha256": "3c63e450064aaa30a34404922d8a2384e452a428bbce877c039955c696cfc31c"
     },
     {
       "nome": "requirements.txt",
@@ -1017,13 +1047,13 @@
     },
     {
       "nome": ".env.example",
-      "bytes": 693,
-      "sha256": "538c2f50a6b0a7db478447b5a1484d2ff89d5ee9a01c95eb7b07208636f32e66"
+      "bytes": 1055,
+      "sha256": "509af411b5bfaa42c304f98a6d0b88d54fb880c4a821f609ea4ae1367c689aee"
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 14049,
-      "sha256": "f883caeceab6fe6f9041f6d3657145ec6a312029c5f5fcc6a6f7b86e66e48bef"
+      "bytes": 17886,
+      "sha256": "82da60a7131b38e98f791ad27d4be99ff7cabe9714f8a5d8b2d7ae589b8fa73b"
     }
   ]
 }

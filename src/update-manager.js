@@ -23,6 +23,10 @@ import tools from '../scripts/atualizador-pacote.cjs';
 const defaults = { repo: '', avisos: true, intervaloHoras: 6 };
 const PORTAL_CHECK_MS = 5 * 60000;
 export const DISCLOUD_UPDATE_REPO = 'FabricioBiscaino/taverneiro-discloud';
+function supportsMysql(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '');
+  return !!match && (+match[1] > 3 || (+match[1] === 3 && +match[2] >= 6));
+}
 const originalRepositories = new Set(['fabriciobiscaino/taverneiro', 'fabriciodba/taverneiro']);
 const terminal = new Set(['concluida', 'recuperada', 'falhou', 'precisa_recuperacao']);
 const parse = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -335,6 +339,8 @@ export class UpdateManager {
       };
       const job = {
         schema: 1,
+        databaseBackend: this.runtime.database.kind === 'mysql' ? 'mysql' : 'sqlite',
+        ...(this.runtime.database.kind === 'mysql' ? { databaseTarget: this.runtime.database.db.target } : {}),
         panelPort: 8765,
         id,
         nonce: randomBytes(24).toString('hex'),
@@ -415,6 +421,10 @@ export class UpdateManager {
           );
       }
       const status = this.controller.status();
+      if (this.runtime.database.kind === 'mysql' &&
+          (!supportsMysql(job.toVersion) || !supportsMysql(job.fromVersion) || job.databaseBackend !== 'mysql' ||
+           process.env.TAVERNA_SUPERVISOR_DATABASES !== 'sqlite,mysql'))
+        throw new UserError('Esta atualização não é compatível com o banco MySQL. Use uma versão 3.6.0 ou superior e o supervisor atualizado.');
       job.wasRunning = status.executando;
       job.wasOnline = !!status.online;
       await this.controller.stop();
@@ -491,6 +501,9 @@ export class UpdateManager {
       if (!this.canHandoff)
         throw new UserError('Abra o painel pelo atalho oficial para recuperar a versão anterior.');
       const { job, folder, file } = this.job(data.id);
+      if (this.runtime.database.kind === 'mysql' &&
+          (job.databaseBackend !== 'mysql' || !supportsMysql(job.fromVersion)))
+        throw new UserError('Não recuperar uma versão SQLite sobre os dados atuais do MySQL. Use um pacote com suporte MySQL.');
       if (
         data.confirmacao !== 'RECUPERAR' ||
         !job.backupHash ||

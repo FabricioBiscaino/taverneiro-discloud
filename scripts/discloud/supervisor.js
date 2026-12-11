@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import worker from '../atualizador-worker.cjs';
 import { inside } from './bootstrap.js';
 import { preserveStores } from './validation.js';
+import { preserveMysql, restoreMysql } from './mysql-update.js';
 
 const root = realpathSync(process.cwd()),
   home = resolve(process.env.DATA_DIR || '/home/discloud/taverneiro');
@@ -18,6 +19,7 @@ function start(job) {
   if (ending) throw Error('Encerramento em andamento.');
   const args = job ? ['--retomar-atualizacao', job.id, job.nonce] : [];
   const env = { ...process.env };
+  env.TAVERNA_SUPERVISOR_DATABASES = 'sqlite,mysql';
   delete env.DISCLOUD_API_TOKEN;
   child = fork(resolve(root, 'scripts/discloud/service.js'), args, {
     cwd: root,
@@ -87,7 +89,8 @@ async function healthy(job, expected) {
   while (Date.now() < until && !ending) {
     try {
       if ((await health()).versao === expected) {
-        preserveStores(job.databaseBackup, resolve(home, 'taverna.sqlite'));
+        if (job.databaseBackend === 'mysql') await preserveMysql(job);
+        else preserveStores(job.databaseBackup, resolve(home, 'taverna.sqlite'));
         return true;
       }
     } catch {}
@@ -172,6 +175,7 @@ async function install(prepared, recover = false) {
       stopPanel: stop,
       healthy,
       installDeps,
+      restoreData: job.databaseBackend === 'mysql' ? restoreMysql : undefined,
       keepChildConnected: true,
     });
     if (['concluida', 'recuperada', 'falhou'].includes(result.estado) && child) {

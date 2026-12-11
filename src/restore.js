@@ -4,10 +4,13 @@
  * Consulte MANUTENCAO.md para localizar configurações e pontos de segurança.
  */
 import { DatabaseSync } from 'node:sqlite';
+import { selectedBackend } from './mysql-migration.js';
 import { resolve, join, sep } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, copyFileSync, renameSync, unlinkSync } from 'node:fs';
 
 export function restoreDatabase(dataDir, source) {
+  if (selectedBackend(dataDir) === 'mysql')
+    throw Error('O banco principal é MySQL. Use a restauração transacional pelo painel; não substituir o SQLite antigo.');
   const directory = resolve(dataDir),
     original = resolve(directory, 'taverna.sqlite'),
     backup = resolve(source);

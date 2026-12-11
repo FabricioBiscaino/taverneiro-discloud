@@ -34,6 +34,26 @@ Não mude a conta do Discord nem crie outro aplicativo durante esta migração. 
 
 ## Atualizações
 
+### Banco MySQL (3.6.0 ou superior)
+
+A migração exige MySQL 8.0.19 ou superior (validada em MySQL 9.0.1), conexão privada e banco vazio dedicado ao Taverneiro. Configure `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` e `MYSQL_PASSWORD` nas variáveis privadas. Confira o nome exato fornecido pela Discloud; o nome exibido na implantação atual é **Taverneiro**. Ative VLAN na aplicação, no mesmo cluster do banco. Não publique a conexão nem as credenciais no Git.
+
+1. Instale a versão 3.6.0+ pelo atualizador do portal enquanto o banco principal ainda é SQLite. Guarde externamente um backup consistente e a chave do cofre. Preencher `MYSQL_*` sozinho não muda o banco.
+2. Reinicie a aplicação na Discloud para carregar o supervisor compatível. Confira o funcionamento da versão ainda em SQLite.
+3. Configure `TAVERNA_DATABASE=mysql` e reinicie a aplicação durante a manutenção. Bot e painel anteriores precisam estar encerrados. O inicializador faz uma cópia consistente em `backups/antes-mysql-*.sqlite`, verifica integridade, esquema e relacionamentos, importa todas as tabelas em uma transação e confere cada registro, incluindo BLOBs e o cofre criptografado.
+4. Apenas depois da verificação, um recibo privado `banco-mysql.json` fixa o destino. O arquivo SQLite original fica preservado, sem receber novas gravações. Uma falha de conexão não cria banco vazio nem reativa esse SQLite antigo. Não remova o recibo para tentar reverter a migração.
+5. Confira XP, playlists, histórico, configurações e estado do bot pelo portal. `/api/saude-painel` informa `banco: "mysql"` sem expor os dados da conexão. Não conecte uma segunda instância real para testar.
+
+O cofre mantém a mesma chave AES do volume/ambiente; mudar o motor não exige recadastrar tokens ou cookies. A importação preserva o formato dos registros existentes, inclusive os documentos JSON legados, sem redesenhar as entidades nesta mudança.
+
+Backups do MySQL usam uma transação de leitura consistente em conexão separada e geram arquivos SQLite portáveis, restritos e verificados. Esse formato serve para backup, não como banco ativo. A restauração pelo painel aplica os dados no MySQL transacionalmente, preservando as credenciais e a identidade atuais, como no fluxo existente. O atalho de restauração de arquivos SQLite recusa substituir o SQLite antigo quando MySQL está ativo.
+
+O atualizador cria o backup a partir do MySQL e valida os registros remotos antes de liberar o bot. Se uma atualização falhar antes da liberação, o supervisor compatível restaura o snapshot no próprio MySQL, depois de preservar também uma cópia da situação atual. Recuperações para versões anteriores à 3.6.0 e trabalhos preparados em SQLite são bloqueados enquanto MySQL estiver ativo. Depois da liberação, continua proibida a restauração automática do banco.
+
+A API síncrona do aplicativo legado é mantida por um driver `mysql2` isolado em worker, com consultas parametrizadas, revisões e bloqueio de escrita compartilhado. As chamadas aguardam a resposta; por isso, mantenha banco e aplicação próximos na rede privada. Falhas de transporte encerram a conexão sem repetir gravações de resultado incerto. Uma evolução futura para acesso inteiramente assíncrono deve preservar esses controles.
+
+Testes de integração opcionais: com um MySQL 9.0.1 **local descartável** em `127.0.0.1:33316`, administrador `root` sem senha e acesso apenas local, execute `$env:TAVERNA_TEST_MYSQL='1'; npm.cmd run test:discloud`. A suíte cria usuários/bancos com nomes aleatórios `taverneiro_test_*`, usa somente dados sintéticos e os remove ao terminar. Ela não usa as variáveis privadas do banco de produção. Sem a opção, esses testes são pulados e as verificações unitárias continuam ativas.
+
 O repositório desta distribuição é `FabricioBiscaino/taverneiro-discloud`; suas Releases são independentes da versão original. A fonte padrão do painel aponta para este repositório. Na primeira abertura, configurações vazias ou vindas de `FabricioBiscaino/taverneiro` ou `FabricioDBA/taverneiro` são migradas uma única vez, preservando preferências e histórico e descartando a consulta antiga em cache. Outras fontes personalizadas são mantidas.
 
 O supervisor principal continua ativo enquanto troca o painel e o bot. O painel aceita somente pacotes `taverneiro-discloud-vX.Y.Z.zip`, de uma Release estável, com digest SHA-256 e manifesto `distribuicao=discloud`. Pacotes comuns do Windows não são instalados nesta cópia.
