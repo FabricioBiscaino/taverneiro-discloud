@@ -195,3 +195,11 @@ O acompanhamento pode ser retomado ao recarregar a mesma aba, inclusive na tela 
 Ao recuperar uma versão anterior à 3.6.3, o acompanhamento retorna ao histórico quando identifica o portal na versão esperada. Como essa versão antiga não oferece a consulta por etapas, a barra não anuncia conclusão: confirme o resultado no histórico.
 
 Os novos controles passam a valer depois de instalar a 3.6.3. A instalação dessa versão iniciada em uma interface anterior ainda usa o acompanhamento antigo. O aviso técnico sobre credenciais e callback foi removido da tela de login; a configuração continua documentada aqui. A confirmação RESTAURAR do menu de backups do banco não faz parte da recuperação de versão e permanece inalterada.
+
+## Ambiente de áudio persistente (3.6.4)
+
+Se `yt-dlp` retornar `cannot execute: required file not found`, confira também o interpretador do ambiente virtual. Na instalação analisada, o arquivo `bin/yt-dlp` existia, mas os arquivos `bin/python*` estavam ausentes. O teste de áudio conseguia ler a playlist e abrir os cookies no MySQL antes de falhar ao iniciar o extrator.
+
+A partir da 3.6.4, o serviço verifica o módulo `yt_dlp` antes de abrir o portal e o bot. Se necessário, repara o ambiente com `python3 -m venv --copies`, preserva os pacotes existentes e valida novamente o extrator. Links de interpretadores antigos são preservados com sufixo `.antes-...`; os novos executáveis são arquivos reais para sobreviver à cópia dos arquivos da hospedagem. Somente se o módulo continuar indisponível as dependências de `requirements.txt` são reinstaladas nesse ambiente privado. As operações não abrem nem alteram banco, playlists ou cofre.
+
+O reparo fica no pacote do atualizador e funciona ao instalar a versão pelo portal, sem enviar outro ZIP pela página Commit. Instalações novas também criam o ambiente com `--copies`. O teste de acesso ao YouTube passa a informar componente de áudio indisponível em erros de execução como `ENOENT`, em vez de atribuir a falha à fonte. Bloqueios e expiração de sessões do YouTube continuam sendo falhas distintas e não são corrigidos pela troca de banco.

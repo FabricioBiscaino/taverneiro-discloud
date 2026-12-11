@@ -2,7 +2,7 @@ import { messageText } from './message-templates.js';
 import { randomBytes } from 'node:crypto';
 import { skipVoteStatus } from './music-votes.js';
 import { YoutubeAccess } from './youtube-access.js';
-import { audioFailure, audioFailureMessage } from './music-errors.js';
+import { audioFailure, audioFailureMessage, audioProcessFailure } from './music-errors.js';
 /**
  * Fila, reprodução e controles da Mesa do Bardo.
  * Volume, duração e limites ficam no painel; preserve a validação das fontes de áudio.
@@ -102,7 +102,7 @@ export async function resolveTrack(query, maxMinutes = 120, access = new Youtube
     const raw = JSON.parse(stdout);
     result = raw.entries ? raw.entries.find(Boolean) : raw;
   } catch (error) {
-    const category = audioFailureMessage(String(error.stderr ?? ''), 'youtube');
+    const category = audioProcessFailure(error) ?? audioFailureMessage(String(error.stderr ?? ''), 'youtube');
     if (category) throw new UserError(audioFailure(category).message);
     throw new UserError(
       'Não consegui acessar essa música. Verifique a instalação do yt-dlp e tente outro vídeo público ou um anexo de áudio. Algumas fontes bloqueiam bots.',

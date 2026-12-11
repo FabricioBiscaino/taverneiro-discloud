@@ -49,6 +49,7 @@ test('programa persistente copia somente o manifesto oficial e prepara dependên
   assert.deepEqual(result, { ready: true, active: false });
   assert.equal(commands.length, 3);
   assert.equal(commands[1].args.at(-1), join(target, '.venv'));
+  assert.ok(commands[1].args.includes('--copies'));
   assert.equal(existsSync(join(target, 'config.json')), false);
   assert.equal(existsSync(join(target, 'runtime.json')), false);
   assert.equal(existsSync(join(target, 'persistencia-pronta.json')), true);
