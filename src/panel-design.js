@@ -151,16 +151,25 @@ input[type='checkbox']{min-height:0;width:19px;height:19px;accent-color:var(--ac
 .update-banner p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 .update-banner a{flex-shrink:0;font-size:12px;font-weight:650;text-decoration:none;padding:8px 12px;border:1px solid #5c8990;border-radius:8px;color:var(--text);background:var(--secondary-bg)}
 .update-banner a:hover{background:var(--secondary-hover)}
-.update-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:22px;align-items:start}
-.update-layout>.card{margin:0 0 20px}
-.update-release-notes{white-space:pre-wrap;max-height:320px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;margin:20px 0;font-family:inherit;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.update-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:22px;align-items:stretch;margin-bottom:20px}
+.update-layout>.card{margin:0;min-width:0;display:flex;flex-direction:column}
+.update-layout>.card>.note:last-child{margin-top:auto;margin-bottom:0}
+#update-history{min-width:0;margin-bottom:24px}
+.update-history-summary{font-size:12px}
+#update-history .management-row{padding:14px 0;border-bottom:1px solid var(--line)}
+#update-history .management-row:first-child{padding-top:0}
+#update-history .management-row:last-child{border-bottom:0}
+#update-history .management-row p{margin:8px 0;overflow-wrap:anywhere}
+#update-history .update-job-date{margin-top:8px}
+#update-history .update-job-actions{margin-top:12px}
+.update-release-notes{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;margin:20px 0;font-family:inherit;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
 .update-source{margin:20px 0}
 .update-source>summary{cursor:pointer;font-weight:650;color:var(--text);font-size:15px}
 .update-source .grid{margin:24px 0}
 .update-source>.field{margin-top:18px}
 .update-source>.check,.update-source>.actions{margin-top:24px}
 .update-empty{padding:24px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
-#update-prepare{margin:8px 0 0}
+#update-prepare{margin:8px 0 24px}
 .management-row{padding:18px 0}
 .management-row:first-child{padding-top:8px}
 .management-row p{font-size:13px;margin:12px 0}
