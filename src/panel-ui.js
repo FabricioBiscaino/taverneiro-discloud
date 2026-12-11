@@ -488,6 +488,12 @@ function navigate() {
     if (a.dataset.nav === key) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  const currentLink = links.find(a => a.dataset.nav === key);
+  const section = currentLink?.closest('.nav-section');
+  if (section) section.open = true;
+  const title = panes.find(p => p.dataset.pane === key)?.querySelector('.page-heading h2');
+  const locationLabel = document.querySelector('#portal-location');
+  if (locationLabel) locationLabel.textContent = key === 'estado' ? 'Visão geral' : (title?.textContent ?? 'Configurações');
   document.querySelector('.sticky').hidden = ['estado', 'cofre', 'servidor','mensagens','historico','backups','diagnostico','atualizacoes'].includes(key);
   window.scrollTo({ top: 0, behavior: 'instant' });
 }

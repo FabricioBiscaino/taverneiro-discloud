@@ -1,6 +1,6 @@
 {
   "name": "taverna-do-norte-bot",
-  "version": "3.5.5",
+  "version": "3.5.6",
   "private": true,
   "type": "module",
   "description": "Taverneiro: participação, XP, Steam, música, SQLite e painel restrito a administradores.",

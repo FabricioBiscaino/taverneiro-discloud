@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.5.5",
+  "versao": "3.5.6",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -471,14 +471,19 @@
       "sha256": "713268faccae1c33fcb5d44b75cf9c10b0cfd919617b6280dce1c5d0e86fac14"
     },
     {
+      "nome": "src/panel-design.js",
+      "bytes": 11301,
+      "sha256": "3065cd2d94e68bfc0b958c3b0f915e402efad6a715e8c4b86358447004d86fcc"
+    },
+    {
       "nome": "src/panel-diagnostic.js",
       "bytes": 2493,
       "sha256": "39bc2fd3cb792d58bff6985976e2c2e5ba06809f77cd33544a7f4fd00a4f9bb2"
     },
     {
       "nome": "src/panel-experience.js",
-      "bytes": 24145,
-      "sha256": "709d9ed84d7b836e27228a65d9601507cee872ae1f6566d11c292826d8d6676c"
+      "bytes": 24469,
+      "sha256": "eac72de80b689c4c09f3255fd3c1f1f6d50f1f87e585c65d9d715e92cead32f6"
     },
     {
       "nome": "src/panel-function-checks.js",
@@ -492,8 +497,8 @@
     },
     {
       "nome": "src/panel-page.js",
-      "bytes": 22628,
-      "sha256": "58268099d1a0ef6e3ecf3f5bacba56227ee7578c85d424a4511496ddd1962ad0"
+      "bytes": 25591,
+      "sha256": "2c8036278d509e824061bddb11410c16c68d36c80caf68ab957620ff31d2c4f4"
     },
     {
       "nome": "src/panel-previews.js",
@@ -502,8 +507,8 @@
     },
     {
       "nome": "src/panel-server.js",
-      "bytes": 33195,
-      "sha256": "9c98da0d3373650215249393e51e099f1497a2e06af849e01bb50a5e57e5f438"
+      "bytes": 33229,
+      "sha256": "7204cec29695ff6295e2b676724680986ef03af6da51f0d6db88b463cd84fdbd"
     },
     {
       "nome": "src/panel-settings.js",
@@ -512,8 +517,8 @@
     },
     {
       "nome": "src/panel-ui.js",
-      "bytes": 10059,
-      "sha256": "cc73ccc9d028af53253000ef3cb4d609ae025c1d36598437c6236f615b3c28fd"
+      "bytes": 10507,
+      "sha256": "1dbf4952a6854c53ca03c7f6b32fb93ca0d29f54944e287e031d39d76eae0e38"
     },
     {
       "nome": "src/playlist-publications.js",
@@ -652,13 +657,13 @@
     },
     {
       "nome": "src/update-manager.js",
-      "bytes": 20107,
-      "sha256": "e9ca94abf8951a061da93f29c6b683a79cdc4b30303ada4d55a930f21eac2e26"
+      "bytes": 20614,
+      "sha256": "4595de29bdec5c5c940d7e687c1ebf14388d51d22a5063e63938beb419e05c49"
     },
     {
       "nome": "src/update-panel.js",
-      "bytes": 10048,
-      "sha256": "6ae486805fabbbe570790719ca32142653a9e5ed31c26390d4ed4dc00685b39d"
+      "bytes": 12280,
+      "sha256": "2603233397865f99f8c65edfb9a65ebeeaee38d2b6eda61b64e1bc7e1d6cbefa"
     },
     {
       "nome": "src/upgrade-panel.js",
@@ -848,7 +853,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 41869,
-      "sha256": "ba46d508b1475b1c90ca921645ffac6361d27a22e5750e7c50bbd3af2067927b"
+      "sha256": "0b5bf08f94a5fab271b79719ff5dcaf90c6d138852b7db71652d70425a2dfb4e"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -958,12 +963,12 @@
     {
       "nome": "package.json",
       "bytes": 807,
-      "sha256": "5aa8667fb5b5880af11b956cc4c9722d060540913ae6b2ed34245a12f4980ce7"
+      "sha256": "dd6b3bf69aade6d112e4aa8955f67507aeedd5335f701e54ee5d6d96d7f9dcf9"
     },
     {
       "nome": "package-lock.json",
       "bytes": 41869,
-      "sha256": "ba46d508b1475b1c90ca921645ffac6361d27a22e5750e7c50bbd3af2067927b"
+      "sha256": "0b5bf08f94a5fab271b79719ff5dcaf90c6d138852b7db71652d70425a2dfb4e"
     },
     {
       "nome": "requirements.txt",
@@ -1017,8 +1022,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 12024,
-      "sha256": "4ba7a9ee646456b0daffa4acafddd8ecb3ef0ee708058140b240d0615e8bda7c"
+      "bytes": 13478,
+      "sha256": "f9b7f733660f9de1a56c69a51d02f78424baaf9926cf2ee64b1ac0ca5f2708df"
     }
   ]
 }

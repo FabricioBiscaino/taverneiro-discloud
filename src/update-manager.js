@@ -21,6 +21,7 @@ import { BOT_VERSION } from './discord-http.js';
 import { appendPanelHistory } from './panel-history.js';
 import tools from '../scripts/atualizador-pacote.cjs';
 const defaults = { repo: '', avisos: true, intervaloHoras: 6 };
+const PORTAL_CHECK_MS = 5 * 60000;
 export const DISCLOUD_UPDATE_REPO = 'FabricioBiscaino/taverneiro-discloud';
 const originalRepositories = new Set(['fabriciobiscaino/taverneiro', 'fabriciodba/taverneiro']);
 const terminal = new Set(['concluida', 'recuperada', 'falhou', 'precisa_recuperacao']);
@@ -119,6 +120,14 @@ export class UpdateManager {
       throw new UserError('Confira a instalação vinculada à atualização.');
     return { folder, file, job };
   }
+  release(data) {
+    if (!data.ultima || data.ultima.repo !== data.config.repo) return null;
+    try {
+      return { ...data.ultima, disponivel: tools.compare(data.ultima.versao, this.version) > 0 };
+    } catch {
+      return null;
+    }
+  }
   snapshot() {
     const s = this.store().data;
     let jobs = [];
@@ -152,7 +161,7 @@ export class UpdateManager {
       versaoInstalada: this.version,
       config: { ...defaults, ...s.config },
       githubTokenConfigurado: this.runtime.vault.has('github_token'),
-      ultima: s.ultima,
+      ultima: this.release(s),
       verificado: s.verificado,
       erro: s.erro,
       proximaConsulta: Math.max(
@@ -214,14 +223,16 @@ export class UpdateManager {
       };
     });
   }
-  check(force = false) {
+  check(force = false, { portal = false } = {}) {
     return this.exclusive(async () => {
       const store = this.store(),
         cfg = { ...defaults, ...store.data.config };
-      if (!cfg.repo) return this.snapshot();
+      if (!cfg.repo || this.maintenance()) return this.snapshot();
+      const interval = portal || store.data.erro ? PORTAL_CHECK_MS : cfg.intervaloHoras * 3600000;
       if (
         !force &&
-        (!cfg.avisos || this.clock() - store.data.verificado < cfg.intervaloHoras * 3600000)
+        (!cfg.avisos || (store.data.verificado && this.clock() - store.data.verificado < interval) ||
+          this.clock() < (this.github.blockedUntil ?? 0))
       )
         return this.snapshot();
       if (force && this.clock() - store.data.verificado < 60000)
@@ -241,7 +252,7 @@ export class UpdateManager {
   prepare(data, admin) {
     return this.exclusive(async () => {
       const store = this.store(),
-        latest = store.data.ultima,
+        latest = this.release(store.data),
         cfg = store.data.config;
       if (!latest?.disponivel || latest.id !== data.releaseId || latest.repo !== cfg.repo)
         throw new UserError('Verifique a versão disponível antes de preparar a atualização.');
