@@ -1,3 +1,4 @@
+import { UPDATE_PROGRESS_PANE, UPDATE_PROGRESS_SCRIPT } from './update-progress.js';
 import { YOUTUBE_CONTROLS, YOUTUBE_SCRIPT } from './youtube-panel-page.js';
 import { UPDATE_NAV, UPDATE_PANE, UPDATE_SCRIPT } from './update-panel.js';
 import {
@@ -58,15 +59,16 @@ export function setPath(object, path, value) {
 }
 const style = PANEL_STYLE + MANAGEMENT_STYLE + PORTAL_STYLE;
 function shell(body, nonce = '', script = '') {
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taverneiro · Painel</title><style>${style}</style></head><body>${body}${script ? `<script nonce="${nonce}">${script}</script>` : ''}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taverneiro · Painel</title><style>${style}</style></head><body>${body}${UPDATE_PROGRESS_PANE}<script nonce="${nonce}">${UPDATE_PROGRESS_SCRIPT}\n${script}</script></body></html>`;
 }
 function header(user = '') {
   if (user) return `<header class="portal-header"><div><span class="eyebrow">PAINEL ADMINISTRATIVO</span><span id="portal-location" class="portal-location">Visão geral</span><h1>Taverneiro</h1><p>Controle, participação e conexões da sua comunidade.</p></div><div class="account-menu"><span class="account-avatar" aria-hidden="true">${escapeHtml([...user][0]?.toUpperCase() ?? 'A')}</span><div class="account-name">${escapeHtml(user)}<span class="account-role">Administrador verificado</span></div><button type="button" class="secondary" id="logout">Sair</button></div></header>`;
   return `<header><img src="/logo.png" alt="Taverneiro"><div><div class="brand">TAVERNA DO NORTE</div><h1>O Balcão do Taverneiro</h1><span class="muted">Administração da sua comunidade.</span><div><small class="version">Taverneiro · Versão ${escapeHtml(BOT_VERSION)}</small></div></div></header>`;
 }
-export function loginPage(message = '', { origin = 'http://127.0.0.1:8765' } = {}) {
+export function loginPage(message = '', { nonce = '' } = {}) {
   return shell(
-    `<main class="login">${header()}<section class="card"><h2>Entre com o Discord</h2><p>O painel é exclusivo para membros da Taverna do Norte que tenham a permissão <strong>Administrador</strong>.</p>${message ? `<p class="error">${escapeHtml(message)}</p>` : ''}<p><a class="button" href="/login">Entrar com Discord</a></p><p class="muted">Sua senha é informada somente no Discord. O Taverneiro verifica seu acesso ao servidor.</p></section><p class="note">${origin.startsWith('https:') ? 'Configure as credenciais nos campos privados da hospedagem.' : 'Execute atalhos/instalacao/Configurar.cmd.'} Cadastre a URL de retorno <strong>${escapeHtml(origin)}/oauth/callback</strong> na aplicação do Discord.</p></main>`,
+    `<main class="login">${header()}<section class="card"><h2>Entre com o Discord</h2><p>O painel é exclusivo para membros da Taverna do Norte que tenham a permissão <strong>Administrador</strong>.</p>${message ? `<p class="error">${escapeHtml(message)}</p>` : ''}<p><a class="button" href="/login">Entrar com Discord</a></p><p class="muted">Sua senha é informada somente no Discord. O Taverneiro verifica seu acesso ao servidor.</p></section></main>`,
+    nonce,
   );
 }
 export function adminPage({

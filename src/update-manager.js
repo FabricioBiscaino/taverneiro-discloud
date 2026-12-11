@@ -1,5 +1,6 @@
 /** Atualizações autorizadas pelo painel. Arquivos/dados só mudam após revisão e confirmação. */
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { progressSnapshot } from './update-progress.js';
 import {
   existsSync,
   readFileSync,
@@ -131,6 +132,38 @@ export class UpdateManager {
     } catch {
       return null;
     }
+  }
+  track(data) {
+    return this.exclusive(async () => {
+      const { job, file } = this.job(data.id);
+      const operation = data.operacao ?? 'instalar';
+      if (!['instalar','recuperar'].includes(operation)) throw new UserError('Operação de acompanhamento inválida.');
+      if (terminal.has(job.estado) || !/^[a-f0-9]{64}$/.test(job.progressToken ?? '') || !Number.isFinite(job.progressExpiresAt) || job.progressExpiresAt <= this.clock()) {
+        if (!terminal.has(job.estado) && job.estado !== 'preparada')
+          throw new UserError('Aguarde a operação atual antes de abrir outro acompanhamento.');
+        job.progressToken = randomBytes(32).toString('hex');
+        job.progressExpiresAt = this.clock() + 3600000;
+        job.progressAwaitingStart = true;
+        job.progressOperation = operation;
+        write(file, job);
+      }
+      return { id: job.id, token: job.progressToken, operacao: job.progressOperation,
+        versaoEsperada: job.progressOperation === 'recuperar' ? job.fromVersion : job.toVersion };
+    });
+  }
+  progress(id, token) {
+    if (!/^[a-f0-9]{64}$/.test(token ?? '')) return null;
+    try {
+      const { job } = this.job(id);
+      if (!/^[a-f0-9]{64}$/.test(job.progressToken ?? '') ||
+          !Number.isFinite(job.progressExpiresAt) || job.progressExpiresAt <= this.clock() ||
+          !timingSafeEqual(Buffer.from(token, 'hex'), Buffer.from(job.progressToken, 'hex')))
+        return null;
+      return job.progressAwaitingStart
+        ? { ...progressSnapshot({ ...job, estado: 'preparada' }), percentual: 0,
+            etapa: job.progressOperation === 'recuperar' ? 'Preparando a recuperação' : 'Preparando a instalação' }
+        : progressSnapshot(job);
+    } catch { return null; }
   }
   snapshot() {
     const s = this.store().data;
@@ -431,6 +464,10 @@ export class UpdateManager {
       if (this.controller.status().executando)
         throw new UserError('Pare a instância do bot que continua em execução antes de atualizar.');
       try {
+        job.estado = 'backup';
+        job.progressAwaitingStart = false;
+        job.atualizado = this.clock();
+        write(file, job);
         appendPanelHistory(this.runtime.database, admin, 'Instalação de atualização autorizada', [
           { campo: 'versao', antes: this.version, depois: job.toVersion },
         ]);
@@ -505,20 +542,31 @@ export class UpdateManager {
           (job.databaseBackend !== 'mysql' || !supportsMysql(job.fromVersion)))
         throw new UserError('Não recuperar uma versão SQLite sobre os dados atuais do MySQL. Use um pacote com suporte MySQL.');
       if (
-        data.confirmacao !== 'RECUPERAR' ||
+        data.confirmado !== true ||
         !job.backupHash ||
         worker.alive(job.helperPid) ||
         this.store().data.ultimoJob !== job.id ||
         job.toVersion !== this.version
       )
         throw new UserError(
-          'Confira a recuperação: aguarde o auxiliar terminar e digite RECUPERAR.',
+          'Confira a recuperação: aguarde o auxiliar terminar e confirme pelo botão.',
         );
       const before = this.controller.status();
       await this.controller.stop();
       if (this.controller.status().executando)
         throw new UserError('Pare o bot antes de recuperar.');
-      await this.runtime.database.backup(resolve(this.runtime.dataDir, 'backups'), { force: true });
+      job.estado = 'backup';
+      job.progressAwaitingStart = false;
+      job.atualizado = this.clock();
+      write(file, job);
+      try {
+        await this.runtime.database.backup(resolve(this.runtime.dataDir, 'backups'), { force: true });
+      } catch(error) {
+        job.estado = 'falhou';
+        job.mensagem = 'Não foi possível criar o backup antes da recuperação. Os dados foram preservados; o bot ficou parado.';
+        write(file, job);
+        throw new UserError(job.mensagem);
+      }
       job.parentPid = process.pid;
       job.wasRunning = before.executando;
       job.wasOnline = !!before.online;

@@ -92,3 +92,16 @@ test('MySQL bloqueia instalação e recuperação de trabalhos SQLite antes de p
   assert.equal(f.stops(), 0);
   assert.equal(existsSync(join(f.dir, 'backups')), false);
 });
+
+test('recuperação exige confirmação booleana, mantém backup e auditoria e recusa confirmação digitada',async t=>{
+  const f=fixture(t);f.manager.version='3.5.9';
+  f.save({...f.job,estado:'concluida',backupHash:'c'.repeat(64)});
+  for(const confirmado of [undefined,false,'true',1])
+    await assert.rejects(f.manager.recover({id:f.job.id,confirmado,confirmacao:'RECUPERAR'},'synthetic-admin'),/confirme pelo botão/);
+  assert.equal(f.stops(),0);
+  const result=await f.manager.recover({id:f.job.id,confirmado:true},'synthetic-admin');
+  assert.equal(f.stops(),1);assert.equal(result.job.recover,true);
+  assert.equal(JSON.parse(readFileSync(f.file)).estado,'entregando');
+  assert.ok(existsSync(join(f.dir,'backups')));
+  assert.match(JSON.stringify(f.database.store('painel_historico',{}).data),/Recuperação da versão anterior autorizada/);
+});

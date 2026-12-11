@@ -238,5 +238,8 @@ dialog .actions{padding-top:20px;border-top:1px solid var(--line);margin-top:26p
   .update-layout{margin-bottom:20px}.update-release-notes{padding:18px}
   dialog{padding:24px 20px}
 }
+.update-progress{position:fixed;right:24px;bottom:24px;z-index:100;width:min(420px,calc(100vw - 32px));margin:0;padding:24px;box-shadow:0 16px 48px #07101750;border:1px solid var(--line)}
+.update-progress[hidden]{display:none!important}.update-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}.update-progress-heading h3{margin:0;font-size:18px}.update-progress-heading strong{font-variant-numeric:tabular-nums;color:#087980}.update-progress p{margin:14px 0;line-height:1.65}.update-progress .muted{font-size:13px}.update-progress .actions{margin-top:18px}.update-progress progress{display:block;width:100%;height:12px;border:0;border-radius:999px;overflow:hidden;background:#deeaed;accent-color:#087980}.update-progress progress::-webkit-progress-bar{background:#deeaed;border-radius:999px}.update-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#087980,#31d3cf);border-radius:999px}.update-progress progress::-moz-progress-bar{background:#087980;border-radius:999px}.update-progress.is-error{border-color:var(--danger)}.update-progress.is-error progress{accent-color:var(--danger)}.update-progress.is-error progress::-webkit-progress-value{background:var(--danger)}
+@media(max-width:600px){.update-progress{right:16px;bottom:16px;padding:20px}.update-progress-heading h3{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 `;
