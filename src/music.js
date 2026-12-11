@@ -181,6 +181,7 @@ export class MusicService {
     this.audio = {
       spawn, createAudioPlayer, createAudioResource, entersState, joinVoiceChannel, ...audio,
     };
+    this.dataDir = audio.dataDir;
     this.youtube = new YoutubeAccess({ vault: audio.vault, dataDir: audio.dataDir });
     this.client = client;
     this.config = configStore;
@@ -224,17 +225,21 @@ export class MusicService {
   }
   createSession(i, channel) {
     const cfg = this.config.data.musica;
-    const connection = this.audio.joinVoiceChannel({
+    const join = {
       channelId: channel.id,
       guildId: i.guildId,
       adapterCreator: i.guild.voiceAdapterCreator,
       selfDeaf: true,
       selfMute: false,
-    });
-    const player = this.audio.createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
+    };
+    const engine = this.audio.createIsolatedSession?.({ ...join, dataDir: this.dataDir,
+      tools: { youtube: ytCommand(), ffmpeg: ffmpegBinary } });
+    const connection = engine?.connection ?? this.audio.joinVoiceChannel(join);
+    const player = engine?.player ?? this.audio.createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Pause } });
     const session = {
       player,
       connection,
+      engine,
       voiceId: channel.id,
       textId: i.channelId,
       queue: new TrackQueue(cfg.limiteFila),
@@ -266,7 +271,7 @@ export class MusicService {
     });
     player.on('error', (error) => {
       if (error.resource !== session.resource) return;
-      session.failureCategory ??= 'decode';
+      session.failureCategory ??= error.category ?? 'decode';
       this.finishTrack(session, session.trackToken, true);
     });
     connection.on('error', () => {
@@ -463,6 +468,21 @@ export class MusicService {
     s.failureCategory = null;
     clearTimeout(s.timer);
     const active = () => !s.closed && s.current === track && s.trackToken === token;
+    if (s.engine) {
+      try {
+        const access = track.source === 'youtube' ? this.youtube.prepare() : null;
+        s.youtubeAccess = access;
+        s.resource = s.engine.play({ token, track: { source: track.source, url: track.url },
+          maxMinutes: this.config.data.musica.maximoMinutos, volume: s.volume,
+          accessArgs: access?.args ?? [] });
+      } catch (error) {
+        s.failureCategory = error.code === 'MUSIC_auth' ? 'auth' : 'unavailable';
+        this.finishTrack(s, token, true);
+      }
+      if (active()) await this.notify(s, `🐉 Preparando: **${track.title}** • ${duration(track.duration)}`,
+        [musicButtons(s.trackToken)], track);
+      return;
+    }
     const watch = (process, kind) => {
       let diagnostic = '';
       process.stderr.on('data', (bytes) => {
@@ -751,6 +771,10 @@ export class MusicService {
     s.skipVotes = null;
     s.queue.clear();
     s.player.stop(true);
+    if (s.engine) {
+      const access = s.youtubeAccess; s.youtubeAccess = null;
+      return Promise.allSettled([removed, s.engine.close().finally(() => this.releaseYoutubeAccess(access))]);
+    }
     this.cleanupAudio(s);
     if (s.connection.state.status !== VoiceConnectionStatus.Destroyed) s.connection.destroy();
     return removed;
@@ -792,6 +816,6 @@ export class MusicService {
     } else if (s.current) clearTimeout(s.timer);
   }
   closeAll() {
-    for (const id of [...this.sessions.keys()]) this.close(id);
+    return Promise.allSettled([...this.sessions.keys()].map(id => this.close(id)));
   }
 }

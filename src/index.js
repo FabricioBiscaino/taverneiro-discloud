@@ -23,6 +23,7 @@ import { StreamerService } from './streamer-service.js';
 import { StreamProviders } from './streamer-providers.js';
 import { newStreamerData } from './streamer-settings.js';
 import { MusicService } from './music.js';
+import { IsolatedAudioSession } from './music-audio-session.js';
 import { syncBotNickname } from './bot-identity.js';
 import { PublicationMaintenance } from './publication-maintenance.js';
 import { createPromotionService } from './steam.js';
@@ -128,7 +129,10 @@ const publications = new PublicationMaintenance(
   database.store('publicacoes', { musicaCartoes: {}, promocoes: {}, varreduras: {} }),
   safeLog,
 );
-const music = new MusicService(client, configStore, safeLog, publications, { vault: runtime.vault, dataDir });
+const music = new MusicService(client, configStore, safeLog, publications, {
+  vault: runtime.vault, dataDir,
+  createIsolatedSession: options => new IsolatedAudioSession(options),
+});
 const promotions = createPromotionService(client, configStore, state, safeLog, undefined, {
   publications,
 });
@@ -343,12 +347,13 @@ async function shutdown(code = 0) {
   if (closing) return;
   closing = true;
   const promotionsStopped = promotions.stop();
-  music.closeAll();
+  const musicStopped = music.closeAll();
   clearInterval(backupTimer);
   clearInterval(retentionTimer);
   const deadline = setTimeout(() => process.exit(code), OPERATION_DEFAULTS.shutdownTimeoutMs);
   deadline.unref();
   await Promise.allSettled([
+    musicStopped,
     panelBridge.stop(),
     publications.stop(),
     promotionsStopped,

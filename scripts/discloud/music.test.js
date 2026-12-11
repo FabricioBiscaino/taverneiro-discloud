@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { AudioPlayerStatus as A, createAudioPlayer, NoSubscriberBehavior } from '@discordjs/voice';
+import { AudioPlayerStatus as A, createAudioPlayer, NoSubscriberBehavior, entersState } from '@discordjs/voice';
+import { IsolatedAudioSession } from '../../src/music-audio-session.js';
 import { ChannelType, Collection, PermissionFlagsBits as P } from 'discord.js';
 import { MusicService } from '../../src/music.js';
 import { audioFailure, audioFailureMessage, musicFailureSummary } from '../../src/music-errors.js';
@@ -57,6 +58,38 @@ test('playlist de 31 faixas avança uma por vez e mantém a ordem', async t => {
   }
   assert.equal(s.current, null); assert.equal(f.errors.length, 0);
   assert.equal(f.processes.length, 62);
+});
+test('playlist usa o worker para todas as faixas sem iniciar fonte ou codificador no processo do banco', async t => {
+  const workers = [], sent = [];
+  const f = fixture(t, { audio: {
+    entersState,
+    createIsolatedSession(options) {
+      const worker = Object.assign(new EventEmitter(), {
+        postMessage(message) { sent.push(message); if (message.type === 'destroy') queueMicrotask(() => this.emit('exit', 0)); },
+        async terminate() { return 0; },
+      });
+      workers.push(worker);
+      const engine = new IsolatedAudioSession({ ...options,
+        adapterCreator: () => ({ sendPayload: () => true, destroy() {} }),
+      }, { workerFactory: () => worker });
+      queueMicrotask(() => worker.emit('message', { type: 'connection', status: 'ready' }));
+      return engine;
+    },
+  } });
+  await f.service.playSaved(f.i, tracks(31));
+  const s = f.service.sessions.get('guild');
+  for (let n = 1; n <= 31; n++) {
+    assert.equal(s.current.title, `Faixa ${n}`);
+    const token = s.trackToken;
+    workers[0].emit('message', { type: 'playing', token });
+    workers[0].emit('message', { type: 'ended', token, failed: false });
+    await tick();
+    workers[0].emit('message', { type: 'ended', token, failed: true, category: 'source' });
+  }
+  assert.equal(sent.filter(m => m.type === 'play').length, 31);
+  assert.equal(f.processes.length, 0); assert.equal(f.errors.length, 0); assert.equal(s.current, null);
+  await f.service.closeAll();
+  assert.equal(sent.at(-1).type, 'destroy');
 });
 test('eventos tardios de processos e recursos anteriores não interrompem a próxima faixa', async t => {
   const f = fixture(t); await f.service.playSaved(f.i, tracks());
