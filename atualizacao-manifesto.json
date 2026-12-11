@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.8",
+  "versao": "3.6.9",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -412,8 +412,8 @@
     },
     {
       "nome": "src/index.js",
-      "bytes": 13935,
-      "sha256": "88f7860bf6a4f1de5418ea53273c2295a184eb3bb7750a23221fa269889065df"
+      "bytes": 14118,
+      "sha256": "403a3bbc513ad060a700dc9fef5436b9ec1f036a35b199d72e37aab434e47d26"
     },
     {
       "nome": "src/mentor-card.js",
@@ -424,6 +424,21 @@
       "nome": "src/message-templates.js",
       "bytes": 9829,
       "sha256": "dabb6ec67dff43f080f9b2a704e4d05de9bf6d4940d43bbf2160cf213ff17682"
+    },
+    {
+      "nome": "src/music-audio-runtime.js",
+      "bytes": 8526,
+      "sha256": "fe6c7947d714301a80523114282d8ea6de9fc1b99e56d858a8c591e0c5d61e59"
+    },
+    {
+      "nome": "src/music-audio-session.js",
+      "bytes": 6429,
+      "sha256": "a3a38609d1a33f32853fe3f10216ac6d0f7b01b04866829a0d9e683457081519"
+    },
+    {
+      "nome": "src/music-audio-worker.js",
+      "bytes": 724,
+      "sha256": "5e676c525dcedcdb5b0e7efe744cecfeb6781c5c9b551a5bae7dab64e66ab36d"
     },
     {
       "nome": "src/music-errors.js",
@@ -437,8 +452,8 @@
     },
     {
       "nome": "src/music.js",
-      "bytes": 30101,
-      "sha256": "12377c6842104177c170414b8f5090aca2a741ab55c11830f1d899e67ff09634"
+      "bytes": 31301,
+      "sha256": "4d2952be335e8ac14dba10a03a18a2a45cd0a0863cbd579d3262ddbc69418ccc"
     },
     {
       "nome": "src/mysql-connection.js",
@@ -913,7 +928,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46678,
-      "sha256": "e630b39c1e8446fee1da8c9e72be7aae442cb1bf9c6f2b009512e9c9f6c4fc77"
+      "sha256": "645efaae7260580244adf08f0526fc8c55819fff0193db5204e9c0738ef1a7d3"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1023,12 +1038,12 @@
     {
       "nome": "package.json",
       "bytes": 832,
-      "sha256": "20ced11310f6214c21e65b5b821c769381f5b6edacf4788952ff71fe1f9000cd"
+      "sha256": "306bc27a5b40b18f42f2d244299e25406dffe68bf674665da982ac7f1efb682f"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46678,
-      "sha256": "e630b39c1e8446fee1da8c9e72be7aae442cb1bf9c6f2b009512e9c9f6c4fc77"
+      "sha256": "645efaae7260580244adf08f0526fc8c55819fff0193db5204e9c0738ef1a7d3"
     },
     {
       "nome": "requirements.txt",
@@ -1082,8 +1097,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 23000,
-      "sha256": "eebcaa6fd546b8431d67a52df914d1bbf6dd53dc462980238d0466778e6ff19e"
+      "bytes": 24684,
+      "sha256": "215dbf1454953cd539ceb0bb8a4e60e9f41c8e642913a11f6d7945bde179fe2f"
     }
   ]
 }

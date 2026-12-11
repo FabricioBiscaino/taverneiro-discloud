@@ -205,3 +205,29 @@ Se `yt-dlp` retornar `cannot execute: required file not found`, confira também 
 A partir da 3.6.4, o serviço verifica o módulo `yt_dlp` antes de abrir o portal e o bot. Se necessário, repara o ambiente com `python3 -m venv --copies`, preserva os pacotes existentes e valida novamente o extrator. Links de interpretadores antigos são preservados com sufixo `.antes-...`; os novos executáveis são arquivos reais para sobreviver à cópia dos arquivos da hospedagem. Somente se o módulo continuar indisponível as dependências de `requirements.txt` são reinstaladas nesse ambiente privado. As operações não abrem nem alteram banco, playlists ou cofre.
 
 O reparo fica no pacote do atualizador e funciona ao instalar a versão pelo portal, sem enviar outro ZIP pela página Commit. Instalações novas também criam o ambiente com `--copies`. O teste de acesso ao YouTube passa a informar componente de áudio indisponível em erros de execução como `ENOENT`, em vez de atribuir a falha à fonte. Bloqueios e expiração de sessões do YouTube continuam sendo falhas distintas e não são corrigidos pela troca de banco.
+
+## Áudio isolado das consultas ao banco (3.6.9)
+
+A conexão de voz, yt-dlp, FFmpeg, volume e codificação agora executam em um worker
+dedicado a cada sessão de voz. O processo principal continua responsável pelo
+Discord, pelas permissões, pela fila, pelo painel e pelas consultas ao MySQL.
+Somente eventos de conexão e controles atravessam a ponte entre os processos;
+os pacotes de áudio são preparados e enviados inteiramente pelo worker.
+Uma espera síncrona pelo banco deixa de bloquear o relógio do áudio em reprodução.
+Os comandos `/musica tocar` e `/playlist tocar` permanecem iguais.
+
+Não há migração de tabelas, alteração no formato dos registros ou mudança das
+credenciais do banco. O worker não abre MySQL nem cofre e não recebe suas senhas,
+a chave do cofre ou o token do bot. Ele utiliza os eventos de voz do cliente Discord
+existente, sem iniciar outro bot. A sessão privada do YouTube continua temporária,
+com os mesmos filtros e limpeza; encerrar o bot aguarda o encerramento do áudio.
+
+Os testes usam áudio sintético, player e codificador reais, FFmpeg e um MySQL local
+isolado com consulta lenta. Também verificam fila de 31 faixas, pausa, volume,
+gerações antigas, falhas e encerramento. Não conectam ao Discord real. A correção
+isola o áudio das esperas do banco; bloqueios do YouTube, sessão expirada, saturação
+de CPU e falhas de rede ainda exigem diagnóstico próprio. O preparo de uma nova
+faixa e a resposta aos comandos podem aguardar o processo principal.
+
+Instale a versão pelo atualizador do portal. Não é necessário reenviar arquivos
+pela opção Commit da Discloud, alterar tabelas ou cadastrar novamente o bot.
