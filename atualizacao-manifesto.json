@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.1",
+  "versao": "3.6.2",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -811,6 +811,11 @@
       "sha256": "cf0342d5a10cdc94ca9e38743d50adc273801b5a99d0fc543ba4aa3d2d8cd4d5"
     },
     {
+      "nome": "scripts/discloud/image-entry.js",
+      "bytes": 1475,
+      "sha256": "0e52ed8d8197be14d16f60eded948943735833cd12c7543e320b2ec2202a080d"
+    },
+    {
       "nome": "scripts/discloud/mysql-update.js",
       "bytes": 4807,
       "sha256": "ce083bce0de23e096c6b851d2f225d6596906a7a46f7c869a67752c9eaefa4fd"
@@ -893,7 +898,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46678,
-      "sha256": "44d725025310c513f70b2b3d56831063a108d9c851337fb411329cbe7a62687a"
+      "sha256": "f157f9bb84a637c50b1ab95976ccd88085782fb53cb8f7a91629ea766d2e32b3"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1003,12 +1008,12 @@
     {
       "nome": "package.json",
       "bytes": 832,
-      "sha256": "b512044aefcab479d9293a93944d4b24969b3884adcf1f16a7c8069c1fa9f834"
+      "sha256": "2fb10eed4411720fe1110e670d74919fd00d0a23a88e1274575a04ab06b0b89f"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46678,
-      "sha256": "44d725025310c513f70b2b3d56831063a108d9c851337fb411329cbe7a62687a"
+      "sha256": "f157f9bb84a637c50b1ab95976ccd88085782fb53cb8f7a91629ea766d2e32b3"
     },
     {
       "nome": "requirements.txt",
@@ -1042,8 +1047,8 @@
     },
     {
       "nome": "Dockerfile",
-      "bytes": 847,
-      "sha256": "65a8292e4685ff4412197f2619fc3728c453c8752caab704fe13b7b8b4f5b685"
+      "bytes": 848,
+      "sha256": "ee641b0900eb0c2a051158a9a55d645695e8801787c1744bba0ea1ded37821ec"
     },
     {
       "nome": ".dockerignore",
@@ -1062,8 +1067,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 18828,
-      "sha256": "bac6c951db0077f03ca4f0be590c61084c0e9572dad66d085bf179a537598cf8"
+      "bytes": 19662,
+      "sha256": "ff898230a774ce7882dfceee38c86a607d8404fd8e6d24e498039ca9ea2a8339"
     }
   ]
 }

@@ -14,6 +14,7 @@ import { resolve, join, dirname } from 'node:path';
 import { preparePersistentProgram } from './persistent-program.js';
 import { buildPackage } from './package.js';
 import tools from '../atualizador-pacote.cjs';
+import { imageEntry } from './image-entry.js';
 function fixture(t) {
   const base = realpathSync(resolve('work')),
     dir = mkdtempSync(join(base, 'persistent-test-')),
@@ -79,4 +80,16 @@ test('arquivos modificados e destino desconhecido não são ativados nem sobresc
     /nenhum arquivo foi sobrescrito/,
   );
   assert.equal(readFileSync(join(target, 'private.txt'), 'utf8'), 'keep');
+});
+
+test('entrada Docker prioriza o volume e nunca usa a imagem antiga quando a instalação está incompleta', async (t) => {
+  const f = fixture(t);
+  assert.equal(imageEntry(f.root, f.dataDir), join(f.root, 'scripts/discloud/supervisor.js'));
+  await preparePersistentProgram({ ...f, run: async () => {} });
+  assert.equal(
+    imageEntry(f.root, f.dataDir),
+    join(f.dataDir, 'programa/scripts/discloud/start.js'),
+  );
+  writeFileSync(join(f.dataDir, 'programa/persistencia-pronta.json'), '{"schema":99}');
+  assert.throws(() => imageEntry(f.root, f.dataDir), /Não iniciar uma versão antiga/);
 });
