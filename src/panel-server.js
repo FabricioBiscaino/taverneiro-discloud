@@ -268,7 +268,7 @@ export function createPanelServer({
       return json(429, { mensagem: 'Muitas solicitações. Aguarde um minuto.' });
     try {
       if (req.method === 'GET' && path === '/api/saude-painel')
-        return json(200, { versao: BOT_VERSION, instancia: instanceId });
+        return json(200, { versao: BOT_VERSION, instancia: instanceId, banco: runtime.database?.kind ?? 'sqlite' });
       if (maintenance())
         return json(503, { mensagem: 'Atualização em validação. Aguarde a liberação do painel.' });
       if (req.method === 'GET' && path === '/logo.png') {
@@ -373,6 +373,7 @@ export function createPanelServer({
               ? !!health.online
               : status.online,
           versao: BOT_VERSION,
+          banco: runtime.database.kind ?? 'sqlite',
           versaoEmExecucao:
             status.executando && health.atualizado > Date.now() - 20000 ? health.versao : null,
           tempoOnline:

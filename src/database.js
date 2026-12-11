@@ -20,6 +20,7 @@ import { HISTORY_RETENTION_MS } from './data-retention.js';
 
 export class TavernaDatabase {
   constructor(path) {
+    this.kind = 'sqlite';
     this.path = resolve(path);
     mkdirSync(dirname(this.path), { recursive: true });
     this.db = new DatabaseSync(this.path);

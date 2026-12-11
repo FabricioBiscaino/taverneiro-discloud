@@ -304,7 +304,7 @@ export function runDataRetention(
     store.revision++;
   }
   // Só recupera pequenas parcelas de páginas em execução; conversão/VACUUM completo é antes do login.
-  if (incremental && Object.values(db.prepare('PRAGMA auto_vacuum').get())[0] === 2) {
+  if (incremental && database.kind !== 'mysql' && Object.values(db.prepare('PRAGMA auto_vacuum').get())[0] === 2) {
     try {
       db.exec('PRAGMA incremental_vacuum(256); PRAGMA wal_checkpoint(PASSIVE);');
     } catch {
@@ -315,6 +315,7 @@ export function runDataRetention(
 }
 
 export function prepareRetentionStorage(database) {
+  if (database.kind === 'mysql') return true;
   // Mudança de formato somente antes de iniciar serviços/voz. Falha deixa a limpeza lógica disponível.
   try {
     if (Object.values(database.db.prepare('PRAGMA auto_vacuum').get())[0] !== 2)

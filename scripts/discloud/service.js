@@ -2,7 +2,7 @@ import { stageLegacyAudit, finishLegacyAudit } from './update-audit.js';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createServer } from 'node:http';
-import { prepareRuntime } from './bootstrap.js';
+import { prepareHostingRuntime } from './bootstrap.js';
 import { createPanelServer } from '../../src/panel-server.js';
 import { PanelControl } from '../../src/panel-control.js';
 import { resumeAuthorization, assertNoUpdate } from '../../src/update-handoff.js';
@@ -12,7 +12,7 @@ assertNoUpdate(process.cwd());
 const origin = process.env.PUBLIC_ORIGIN || 'https://taverneiro.discloud.app';
 let state;
 try {
-  state = prepareRuntime();
+  state = await prepareHostingRuntime();
 } catch (error) {
   // Uma implantação aguardando importação não cria banco vazio nem conecta o bot.
   console.error('[Taverneiro/Discloud] ' + error.message);

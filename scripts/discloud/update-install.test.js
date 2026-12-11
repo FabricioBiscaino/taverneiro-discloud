@@ -83,3 +83,12 @@ test('confirmação entrega a atualização somente após criar backup e registr
   const history = f.database.store('painel_historico', {}).data;
   assert.match(JSON.stringify(history), /Instalação de atualização autorizada/);
 });
+
+test('MySQL bloqueia instalação e recuperação de trabalhos SQLite antes de parar o bot', async t => {
+  const f = fixture(t);
+  f.database.kind = 'mysql';
+  await assert.rejects(f.manager.install(f.data, 'synthetic-admin'), /não é compatível com o banco MySQL/);
+  await assert.rejects(f.manager.recover({ id: f.job.id, confirmacao: 'RECUPERAR' }, 'synthetic-admin'), /Não recuperar uma versão SQLite/);
+  assert.equal(f.stops(), 0);
+  assert.equal(existsSync(join(f.dir, 'backups')), false);
+});

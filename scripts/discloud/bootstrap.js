@@ -13,6 +13,8 @@ import { randomBytes, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { openRuntime } from '../../src/runtime.js';
 import { PENDING_WINDOWS_INTEGRATIONS } from '../../src/vault.js';
+import { selectedBackend, migrateMysql } from '../../src/mysql-migration.js';
+import { mysqlConfig, MysqlConnection } from '../../src/mysql-connection.js';
 
 export const SECRET_ENV = Object.freeze({
   bot_token: 'DISCORD_TOKEN',
@@ -118,15 +120,16 @@ export function prepareRuntime({
   )
     throw Error('Volume persistente /home/discloud não encontrado.');
   const dbFile = resolve(home, 'taverna.sqlite');
+  const mysqlMode = selectedBackend(home, env) === 'mysql';
   const importFile = env.TAVERNA_IMPORT_FILE;
-  if (!existsSync(dbFile)) {
+  if (!mysqlMode && !existsSync(dbFile)) {
     if (importFile) importOnce(home, inside(root, importFile));
     else if (env.TAVERNA_REQUIRE_IMPORT !== '0')
       throw Error(
         'Aguardando o backup da instalação atual. Configure TAVERNA_IMPORT_FILE depois de enviar o arquivo.',
       );
   }
-  const previous = existsSync(dbFile) ? inspectDatabase(dbFile) : null;
+  const previous = mysqlMode ? inspectMysql(env) : existsSync(dbFile) ? inspectDatabase(dbFile) : null;
   const defaultsPath = existsSync(resolve(home, 'config.json'))
     ? resolve(home, 'config.json')
     : resolve(root, 'config.example.json');
@@ -156,6 +159,7 @@ export function prepareRuntime({
   writeFileSync(resolve(root, 'config.json'), JSON.stringify(defaults, null, 2), { mode: 0o600 });
   const runtime = openRuntime(root, {
     dataDir: home,
+    ...(mysqlMode ? { databaseConfig: mysqlConfig(env) } : {}),
     vaultOptions: { platform: 'linux', key, pendingWindowsSecrets: optionalSecrets },
   });
   runtime.hosting = 'discloud';
@@ -186,4 +190,27 @@ export function prepareRuntime({
   for (const row of runtime.database.db.prepare('SELECT name FROM secrets').all())
     if (runtime.vault.has(row.name)) runtime.vault.get(row.name);
   return { runtime, defaults, home };
+}
+
+function inspectMysql(env) {
+  const db = new MysqlConnection(mysqlConfig(env));
+  try {
+    const stores = db.prepare('SELECT name,value FROM stores ORDER BY name').all();
+    return {
+      guildId: JSON.parse(stores.find(s=>s.name==='config')?.value ?? '{}').guildId,
+      applicationId: JSON.parse(stores.find(s=>s.name==='runtime')?.value ?? '{}').applicationId,
+      encrypted: db.prepare('SELECT name,provider FROM secrets').all(),
+    };
+  } finally { db.close(); }
+}
+export async function prepareHostingRuntime(options = {}) {
+  const env=options.env ?? process.env, volumeRoot=options.volumeRoot ?? '/home/discloud',
+    home=inside(volumeRoot, env.DATA_DIR || '/home/discloud/taverneiro');
+  if (selectedBackend(home,env) === 'mysql') {
+    if (env.TAVERNA_SUPERVISOR_DATABASES !== 'sqlite,mysql')
+      throw Error('Reinicie a aplicação na Discloud após instalar a versão com suporte MySQL, antes de ativar a migração.');
+    const migration = await migrateMysql(home,mysqlConfig(env));
+    if (!migration.already) console.log('[Taverneiro/Discloud] Migração para MySQL concluída e verificada. SQLite original e backup preservados.');
+  }
+  return prepareRuntime(options);
 }
