@@ -1,12 +1,12 @@
 {
   "name": "taverna-do-norte-bot",
-  "version": "3.6.10",
+  "version": "3.6.11",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "taverna-do-norte-bot",
-      "version": "3.6.10",
+      "version": "3.6.11",
       "dependencies": {
         "@discordjs/voice": "0.19.2",
         "@napi-rs/canvas": "1.1.1",

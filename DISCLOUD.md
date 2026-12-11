@@ -261,3 +261,46 @@ Grupos encerrados, lotados, com reservas, fila ou sala vazia não recebem divulg
 Ao retirar um canal da seleção, seu aviso antigo perde os botões; limpar a seleção
 desativa todos os destinos. O canal único de versões anteriores é preservado na
 primeira leitura, sem substituir escolhas posteriores. Não há alteração de tabelas.
+
+## Fila de voz e confirmação pessoal (3.6.11)
+
+A validação do código anterior encontrou sala privada do grupo, fila com reservas,
+convites privados de vaga e movimento ao aceitar, além de uma sala de entrada fixa.
+Faltavam uma sala temporária por fila e a confirmação pessoal perto do início.
+Os novos controles ficam em **Formar Grupo**, somente no portal administrativo.
+
+Quando há fila, o bot cria uma sala privada na categoria do grupo. Acesso é limitado
+à fila, reservas/reconfirmações pendentes, equipe e bot. Aceitar a vaga concede acesso
+à sala principal e move quem já está em voz. Sem ninguém aguardando, a sala da fila
+é removida; a reserva ainda não aceita mantém a sala. Só salas criadas e registradas
+por este grupo, no mesmo servidor e categoria, podem ser alteradas ou removidas.
+O Discord limita permissões individuais por canal: filas que excedam esse limite
+continuam registradas, com falha de voz informada à equipe. Não amplia a sala a todos
+para contornar esse limite. Salas de outros grupos e canais externos ficam preservados.
+
+Cinco minutos antes do início, confirmados e pessoas aguardando recebem uma pergunta
+privada com **Vou participar** e **Não vou participar**. Quem recusa sai da participação
+e de suas reservas. Quem confirma na fila mantém a posição, sem ganhar vaga por isso.
+No início, apenas confirmados que ficaram sem resposta recebem uma segunda pergunta.
+A vaga fica reservada até dez minutos após o início; sem resposta, é liberada para a
+fila. Aceitar a segunda pergunta mantém a vaga. Quem respondeu sim à primeira não
+recebe a segunda. Recusar não transfere nem cancela a organização automaticamente.
+
+Depois do início, cada convite de vaga tem cinco minutos para ser aceito. Recusa ou
+vencimento remove a reserva e chama o próximo, na ordem. Quem não respondeu à primeira
+pergunta enquanto estava na fila permanece aguardando seu convite. Os prazos são
+conferidos no ciclo de 30 segundos. Tokens pessoais, mensagem original, geração,
+início e prazo são validados; reagendar ou encerrar invalida perguntas anteriores.
+O estado e as respostas usam os registros atuais, sem criar ou modificar tabelas.
+
+As DMs continuam sujeitas às configurações de cada membro; falhas são informadas à
+equipe pelo fluxo existente. Isso não confirma presença automaticamente. Se o serviço
+não chegou a iniciar a segunda etapa antes de seu prazo, não presume que essa segunda
+pergunta foi feita para retirar a vaga. Grupos antigos que já começaram sem este fluxo
+também não têm seus participantes removidos na instalação da versão.
+
+Quem está offline não pode ser conectado pelo bot: recebe o link da sala. Ao entrar
+em voz, participantes vinculados a um único grupo são movidos à sala correspondente;
+com múltiplos grupos, o bot evita escolher por eles. A sala da fila e a confirmação
+pessoal podem ser desativadas separadamente pelo administrador. O pacote é instalado
+pelo atualizador do portal; não exige novo envio à Discloud.

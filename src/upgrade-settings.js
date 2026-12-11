@@ -9,6 +9,8 @@ export const QUIZ_CATEGORIES = {
 export const UPGRADE_DEFAULTS = {
   grupos: {
     salas: true,
+    salaEsperaAutomatica: true,
+    confirmarParticipacao: true,
     categoriaId: '',
     canalEquipeId: '',
     antesSegundos: 3600,
