@@ -44,12 +44,34 @@ Atualização pela aplicação não substitui a imagem original da hospedagem. R
 
 ## Publicar uma versão estável
 
-1. Desenvolva em uma branch e abra uma PR para `principal` em `FabricioBiscaino/taverneiro-discloud`, usando a conta `FabricioBiscaino`.
+1. Desenvolva na branch permanente `FabricioBiscaino` e abra uma PR para `principal` em `FabricioBiscaino/taverneiro-discloud`, usando a conta `FabricioBiscaino`.
 2. Atualize a versão em `package.json` e `package-lock.json`, execute os testes e gere o pacote com `npm.cmd run package:discloud`. O comando também atualiza o manifesto e a cópia do lockfile usada pelo Docker. Inclua essas alterações na PR e incorpore-a após a revisão.
 3. Crie a tag `vX.Y.Z` no commit aprovado da branch `principal` e publique uma Release estável neste repositório, anexando `work/taverneiro-discloud-vX.Y.Z.zip` e as notas da versão. O GitHub precisa disponibilizar o digest SHA-256 do anexo. Os ZIPs automáticos de código-fonte não substituem o pacote do atualizador.
 4. Confira no painel a fonte `FabricioBiscaino/taverneiro-discloud`. Uma Release com versão superior à instalada será oferecida para revisão e instalação. A publicação da Release não instala a versão automaticamente.
 
 As Releases da versão original continuam no repositório original. Nenhuma Release foi publicada como parte da criação deste repositório separado.
+
+## Portal e avisos automáticos (3.5.6)
+
+Os menus ficam agrupados em Configuração, Participação, Música e integrações,
+Proteção e suporte e Sistema. A busca encontra menus e campos; navegar para uma
+função abre seu grupo automaticamente. A visão geral reúne indicadores de operação
+e atalhos, e as explicações extensas ficam em guias recolhidos.
+
+Com os avisos habilitados, acessar o portal consulta as Releases estáveis sem exigir
+o botão **Verificar agora**. O resultado é compartilhado entre administradores e
+reutilizado por até cinco minutos. Enquanto uma aba estiver visível, o portal
+acompanha o resultado a cada minuto e solicita nova consulta quando o cache vence;
+voltar à aba também confere a disponibilidade. Sem acesso ao portal, continua
+valendo o intervalo em horas salvo nas preferências.
+
+Uma nova versão aparece em um aviso no topo de qualquer menu e em um indicador na
+navegação. O link leva à página de Atualizações para revisão. Após instalar, a
+disponibilidade é recalculada em relação à versão em execução, evitando avisos
+antigos para a mesma versão. Consultas simultâneas compartilham o cache; limites do
+GitHub são respeitados, falhas permitem nova tentativa e a manutenção suspende as
+consultas. Desativar os avisos suspende as consultas automáticas. A instalação não
+acontece sozinha: preparação, revisão e confirmação continuam obrigatórias.
 
 ## Limites desta preparação
 

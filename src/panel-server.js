@@ -337,7 +337,8 @@ export function createPanelServer({
         );
       }
       if (req.method === 'GET' && path === '/api/youtube') return json(200, youtubeSnapshot(runtime));
-      if (req.method === 'GET' && path === '/api/atualizador') return json(200, updater.snapshot());
+      if (req.method === 'GET' && path === '/api/atualizador')
+        return json(200, await updater.check(false, { portal: true }));
       if (req.method === 'GET' && path === '/api/streamers') {
         configuration();
         return json(200, streamerPanelSnapshot(runtime));
