@@ -19,6 +19,10 @@ export function audioFailure(category) {
   const selected = Object.hasOwn(MUSIC_FAILURES, category) ? category : 'source';
   return Object.assign(new Error(MUSIC_FAILURES[selected]), { code: 'MUSIC_' + selected });
 }
+export function audioProcessFailure(error) {
+  if (['ENOENT','EACCES','ENOEXEC'].includes(error?.code)) return 'unavailable';
+  return error?.killed ? 'timeout' : null;
+}
 export function musicFailureSummary(error) {
   if (typeof error?.code !== 'string' || !error.code.startsWith('MUSIC_')) return null;
   const category = error.code.slice(6);

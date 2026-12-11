@@ -31,6 +31,9 @@ import { restoreMysql, preserveMysql } from './mysql-update.js';
 import worker from '../atualizador-worker.cjs';
 import { AuditMessageCache } from '../../src/audit-message-cache.js';
 import { prepareHostingRuntime } from './bootstrap.js';
+import { probeYoutube } from '../../src/youtube-panel.js';
+import { YOUTUBE_COOKIE_SECRET, YoutubeAccess } from '../../src/youtube-access.js';
+import { resolveTrack } from '../../src/music.js';
 const integrated = process.env.TAVERNA_TEST_MYSQL === '1';
 function folder(t) {
   const root = realpathSync(resolve('work'));
@@ -206,6 +209,28 @@ test(
     assert.deepEqual(await migrateMysql(f.home, f.config), { already: true });
   },
 );
+test('MySQL 9: playlist e sessão YouTube migradas continuam utilizáveis pelo teste de áudio e pela busca de música', {skip:!integrated}, async t=>{
+  const f=await fixture(t), source=new TavernaDatabase(f.path),
+    cookies='# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t9999999999\t__Secure-3PSID\tsynthetic-youtube-session\n';
+  const activities=source.store('atividades',{});
+  activities.data.playlists={'80':{id:'80',codigo:'1',criador:'1571936917153382552',titulo:'Playlist migrada',faixas:[{source:'youtube',url:'https://www.youtube.com/watch?v=synthetic00',title:'Faixa migrada',duration:200}]}};
+  activities.save();new SecretVault(source,{platform:'linux',key:f.key}).set(YOUTUBE_COOKIE_SECRET,cookies);source.close();
+  await migrateMysql(f.home,f.config);
+  const database=new MysqlDatabase(f.config,f.home);t.after(()=>database.close());
+  const runtime={database,dataDir:f.home,vault:new SecretVault(database,{platform:'linux',key:f.key})};
+  const check=(args,options)=>{
+    assert.equal(readFileSync(args[args.indexOf('--cookies')+1],'utf8'),cookies);
+    assert.equal(options.env.MYSQL_PASSWORD,undefined);assert.equal(options.env.TAVERNA_MASTER_KEY,undefined);
+  };
+  assert.equal((await probeYoutube(runtime,{codigo:'1',posicao:1},async(command,args,options)=>{check(args,options);return {stdout:Buffer.alloc(10240)};})).ok,true);
+  assert.equal((await probeYoutube(runtime,{codigo:'1'},async()=>{throw {code:'ENOENT'};})).codigo,'unavailable');
+  const track=await resolveTrack('Faixa migrada',120,new YoutubeAccess({vault:runtime.vault,dataDir:f.home}),async(command,args,options)=>{
+    check(args,options);return {stdout:JSON.stringify({id:'synthetic00',title:'Faixa migrada',duration:200,availability:'public'})};
+  });
+  assert.equal(track.url,activities.data.playlists['80'].faixas[0].url);
+  assert.equal(database.store('atividades',{}).data.playlists['80'].faixas.length,1);
+  assert.equal(runtime.vault.get(YOUTUBE_COOKIE_SECRET),cookies);
+});
 test(
   'MySQL 9: revisões concorrentes, transações e chaves estrangeiras protegem os dados',
   { skip: !integrated },

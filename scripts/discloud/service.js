@@ -8,11 +8,14 @@ import { PanelControl } from '../../src/panel-control.js';
 import { resumeAuthorization, assertNoUpdate } from '../../src/update-handoff.js';
 import { diagnosePanelAccess } from '../../src/panel-diagnostic.js';
 import { preparePersistentProgram } from './persistent-program.js';
+import { ensureAudioRuntime } from './audio-runtime.js';
 
 assertNoUpdate(process.cwd());
 const origin = process.env.PUBLIC_ORIGIN || 'https://taverneiro.discloud.app';
 let state;
 try {
+  const audio = await ensureAudioRuntime();
+  if (audio.repaired) console.log('[Taverneiro/Discloud] Ambiente de áudio reparado com executáveis persistentes.');
   state = await prepareHostingRuntime();
 } catch (error) {
   // Uma implantação aguardando importação não cria banco vazio nem conecta o bot.

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.3",
+  "versao": "3.6.4",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -427,8 +427,8 @@
     },
     {
       "nome": "src/music-errors.js",
-      "bytes": 1813,
-      "sha256": "467a7e302f34072aaa32f24a8318b19cb329b8ce4af4e0b627970b6ee05549a5"
+      "bytes": 1988,
+      "sha256": "71693b8622355bc6a39780ba7ce39073eed047fc7cdb11dfbb16c019ad01b922"
     },
     {
       "nome": "src/music-votes.js",
@@ -437,8 +437,8 @@
     },
     {
       "nome": "src/music.js",
-      "bytes": 30050,
-      "sha256": "62471ca84dbf292286d1cbe777838aee88eab8908c9fcb65c3ac74547fc761a8"
+      "bytes": 30101,
+      "sha256": "12377c6842104177c170414b8f5090aca2a741ab55c11830f1d899e67ff09634"
     },
     {
       "nome": "src/mysql-connection.js",
@@ -757,8 +757,8 @@
     },
     {
       "nome": "src/youtube-panel.js",
-      "bytes": 3823,
-      "sha256": "13fda872983ca8a0c18883e609e2f65de16aa6580ff54ac471dfbcc74d3f99da"
+      "bytes": 3847,
+      "sha256": "ede037d012778be771e70ff7c8d83492ed1d62290eba1fc73e6d7f7a13082cce"
     },
     {
       "nome": "scripts/Configurar.ps1",
@@ -811,6 +811,11 @@
       "sha256": "a86e8811b708fdb6ca88c7969788919fdcfa6d21faea3f1e790cee2ec6812212"
     },
     {
+      "nome": "scripts/discloud/audio-runtime.js",
+      "bytes": 2618,
+      "sha256": "2598e522f5f95cd31809c98f185cd2b2e9ecfe0da4b9e52b456d6487e4d95f4f"
+    },
+    {
       "nome": "scripts/discloud/bootstrap.js",
       "bytes": 9346,
       "sha256": "cf0342d5a10cdc94ca9e38743d50adc273801b5a99d0fc543ba4aa3d2d8cd4d5"
@@ -832,13 +837,13 @@
     },
     {
       "nome": "scripts/discloud/persistent-program.js",
-      "bytes": 3877,
-      "sha256": "86d547950b001750d76d35498cc4115408f548f69d62ed5714eb1e4ee10a0e3b"
+      "bytes": 3889,
+      "sha256": "0c19adcc84ceeb9dcf38216858d2cfa7dea5feda5f20f13dc4afa3ab6114a277"
     },
     {
       "nome": "scripts/discloud/service.js",
-      "bytes": 5902,
-      "sha256": "4fb96ec501bdd06382e554b8f90c8770f367c19a87e44be7a77ffb5292899bbc"
+      "bytes": 6122,
+      "sha256": "04b1c51cceb3fae06cb11df094db4fdf2d3d6c7ab697cb3b594c137a1aa92ae1"
     },
     {
       "nome": "scripts/discloud/start.js",
@@ -903,7 +908,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46678,
-      "sha256": "59798324359d9c65fab686cab00e2e8ae826fb6b70feaea51866d029a70a5fe9"
+      "sha256": "0d47260da6f9ed0b7012184d7ea355d327af192b9e8848224d084952502d7c0b"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1013,12 +1018,12 @@
     {
       "nome": "package.json",
       "bytes": 832,
-      "sha256": "9f404cdd88110dc3e3477cbebaa781fb3112d82af3e1fb3bbcf07e05f4fa1f1b"
+      "sha256": "de1f0bc0cc83f07a308725872247a7383fd0810eb5644167e291d82f0b45f6cc"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46678,
-      "sha256": "59798324359d9c65fab686cab00e2e8ae826fb6b70feaea51866d029a70a5fe9"
+      "sha256": "0d47260da6f9ed0b7012184d7ea355d327af192b9e8848224d084952502d7c0b"
     },
     {
       "nome": "requirements.txt",
@@ -1052,8 +1057,8 @@
     },
     {
       "nome": "Dockerfile",
-      "bytes": 848,
-      "sha256": "ee641b0900eb0c2a051158a9a55d645695e8801787c1744bba0ea1ded37821ec"
+      "bytes": 867,
+      "sha256": "b91701df7915789e36731f7261cf9872de69c239f1917c4c7b46000018af30a3"
     },
     {
       "nome": ".dockerignore",
@@ -1072,8 +1077,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 21188,
-      "sha256": "7c1b832aba1cc4092b1f9361de465758bcba3d1b21f751d2e6e3891b41206d23"
+      "bytes": 22617,
+      "sha256": "c1364cf406b82e5b0a1afe335ffb7242c40262ded0d5d69fff2a53c65ab08811"
     }
   ]
 }

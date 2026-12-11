@@ -91,6 +91,11 @@ test('teste de acesso baixa trecho sem Discord e informa apenas resultado seguro
   const rejected = await probeYoutube(f, { codigo:'1',posicao:1 }, async () => { throw { stderr:'ERROR: Sign in to confirm you are not a bot; token=synthetic-secret' }; });
   assert.equal(rejected.codigo, 'auth'); assert.doesNotMatch(JSON.stringify(rejected), /synthetic|token=/);
   const timeout = await probeYoutube(f, { codigo:'1' }, async () => { throw { killed:true }; }); assert.equal(timeout.codigo, 'timeout');
+  for (const code of ['ENOENT','EACCES','ENOEXEC']) {
+    const missing = await probeYoutube(f, { codigo:'1' }, async () => { throw { code, stderr:'synthetic-private' }; });
+    assert.equal(missing.codigo,'unavailable'); assert.doesNotMatch(JSON.stringify(missing),/synthetic-private/);
+    await assert.rejects(resolveTrack('synthetic song',120,new YoutubeAccess({vault:f.vault,dataDir:f.dataDir}),async()=>{throw {code};}),/componente de áudio/);
+  }
   await assert.rejects(probeYoutube(f, { codigo:'1',posicao:0 }));
 });
 test('teste não aceita URLs de rede local nem faixas fora de playlists', async t => {

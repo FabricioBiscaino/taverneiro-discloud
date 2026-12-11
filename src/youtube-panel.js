@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { YoutubeAccess, validateYoutubeCookies, YOUTUBE_COOKIE_SECRET } from './youtube-access.js';
 import { ytCommand, ytArgs, classifyInput } from './music.js';
-import { audioFailure, audioFailureMessage } from './music-errors.js';
+import { audioFailure, audioFailureMessage, audioProcessFailure } from './music-errors.js';
 import { UserError } from './utils.js';
 import { appendPanelHistory } from './panel-history.js';
 
@@ -56,7 +56,7 @@ export async function probeYoutube(runtime, input, run = execute) {
     if (!stdout?.length) return { ok: false, codigo: 'source', mensagem: audioFailure('source').message };
     return { ok: true, codigo: 'ok', mensagem: 'Trecho de áudio recebido pela hospedagem. O teste não publica nem reproduz no Discord.' };
   } catch (error) {
-    const category = error.killed ? 'timeout' : audioFailureMessage(String(error.stderr ?? ''), 'youtube') ?? 'source';
+    const category = audioProcessFailure(error) ?? audioFailureMessage(String(error.stderr ?? ''), 'youtube') ?? 'source';
     return { ok: false, codigo: category, mensagem: audioFailure(category).message };
   } finally { access.dispose(); }
 }

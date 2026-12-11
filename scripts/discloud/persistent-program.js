@@ -89,7 +89,7 @@ export async function preparePersistentProgram({ root, dataDir, run = execute })
   );
   // Venvs não são relocáveis: conclui o código no destino antes de criá-lo.
   renameSync(stage, target);
-  await run('python3', ['-m', 'venv', resolve(target, '.venv')], target);
+  await run('python3', ['-m', 'venv', '--copies', resolve(target, '.venv')], target);
   await run(
     resolve(target, '.venv/bin/python'),
     ['-m', 'pip', 'install', '--no-cache-dir', '-r', 'requirements.txt'],
