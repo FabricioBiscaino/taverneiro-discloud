@@ -7,6 +7,7 @@ import { createPanelServer } from '../../src/panel-server.js';
 import { PanelControl } from '../../src/panel-control.js';
 import { resumeAuthorization, assertNoUpdate } from '../../src/update-handoff.js';
 import { diagnosePanelAccess } from '../../src/panel-diagnostic.js';
+import { preparePersistentProgram } from './persistent-program.js';
 
 assertNoUpdate(process.cwd());
 const origin = process.env.PUBLIC_ORIGIN || 'https://taverneiro.discloud.app';
@@ -35,6 +36,14 @@ try {
 if (state) {
   const { runtime, defaults, home } = state,
     lock = resolve(home, 'painel.pid');
+  let persistentPreparation;
+  function preparePersistence() {
+    persistentPreparation ??= preparePersistentProgram({root:runtime.root,dataDir:home}).then(()=>{
+      console.log('[Taverneiro/Discloud] Programa persistente pronto. Comando de início: node '+resolve(home,'programa/scripts/discloud/start.js'));
+    }).catch(()=>{
+      console.error('[Taverneiro/Discloud] Preparação persistente incompleta. Preserve a pasta de preparação e confira antes de trocar o comando de início.');
+    });
+  }
   if (existsSync(lock)) {
     const pid = Number(readFileSync(lock, 'utf8'));
     let alive = false;
@@ -128,6 +137,7 @@ if (state) {
         }
       }
       console.log('[Taverneiro/Discloud] Painel HTTPS preparado.');
+      if (!probing) preparePersistence();
       process.send?.({ type: 'CLOUD_READY' });
     } catch {
       await close();
@@ -148,6 +158,7 @@ if (state) {
       probing = false;
       if (controller.shouldResume) await controller.start();
       process.send?.({ type: 'CLOUD_ACTIVE' });
+      preparePersistence();
     }
   });
 }

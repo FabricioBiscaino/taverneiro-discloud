@@ -36,6 +36,8 @@ Não mude a conta do Discord nem crie outro aplicativo durante esta migração. 
 
 ### Banco MySQL (3.6.0 ou superior)
 
+**Instalações antigas em `/app`:** se uma reinicialização da Discloud voltar à versão da imagem, instale primeiro a 3.6.1+ pelo atualizador. Após concluir a ativação, o serviço prepara uma cópia verificada do código em `/home/discloud/taverneiro/programa`, com dependências próprias e venv criado no destino definitivo. Aguarde nos logs a mensagem `Programa persistente pronto`. Nas configurações da aplicação, defina o comando de início `node /home/discloud/taverneiro/programa/scripts/discloud/start.js` e reinicie ainda em SQLite. Esse ponto de entrada ajusta o diretório de execução e o caminho do extrator. Somente após conferir a versão persistente, ative o MySQL. A preparação não copia `config.json`, `runtime.json`, credenciais ou bancos da pasta de código; os dados continuam no volume atual. As próximas atualizações modificam a instalação persistente diretamente pelo portal, sem reenvio de ZIP.
+
 A migração exige MySQL 8.0.19 ou superior (validada em MySQL 9.0.1), conexão privada e banco vazio dedicado ao Taverneiro. Configure `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` e `MYSQL_PASSWORD` nas variáveis privadas. Confira o nome exato fornecido pela Discloud; o nome exibido na implantação atual é **Taverneiro**. Ative VLAN na aplicação, no mesmo cluster do banco. Não publique a conexão nem as credenciais no Git.
 
 1. Instale a versão 3.6.0+ pelo atualizador do portal enquanto o banco principal ainda é SQLite. Guarde externamente um backup consistente e a chave do cofre. Preencher `MYSQL_*` sozinho não muda o banco.

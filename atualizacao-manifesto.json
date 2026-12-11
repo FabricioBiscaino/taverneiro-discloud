@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.0",
+  "versao": "3.6.1",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -821,9 +821,19 @@
       "sha256": "ad10e752834f075ef088d177aa2f8b00601ae717fce4607229166227f12fae6a"
     },
     {
+      "nome": "scripts/discloud/persistent-program.js",
+      "bytes": 3877,
+      "sha256": "86d547950b001750d76d35498cc4115408f548f69d62ed5714eb1e4ee10a0e3b"
+    },
+    {
       "nome": "scripts/discloud/service.js",
-      "bytes": 5256,
-      "sha256": "88abc96efc262e8f4d7662f2d62461981902e2780189d3b236d8f98341a83aab"
+      "bytes": 5902,
+      "sha256": "4fb96ec501bdd06382e554b8f90c8770f367c19a87e44be7a77ffb5292899bbc"
+    },
+    {
+      "nome": "scripts/discloud/start.js",
+      "bytes": 696,
+      "sha256": "eea13fc9fe4fc6fa34f0972ed5e847257dc1c62f7ff7f1d00507e2fe32a2c077"
     },
     {
       "nome": "scripts/discloud/supervisor.js",
@@ -883,7 +893,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46678,
-      "sha256": "3c63e450064aaa30a34404922d8a2384e452a428bbce877c039955c696cfc31c"
+      "sha256": "44d725025310c513f70b2b3d56831063a108d9c851337fb411329cbe7a62687a"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -993,12 +1003,12 @@
     {
       "nome": "package.json",
       "bytes": 832,
-      "sha256": "5a7212546547a5127b6454254d3c9dbf77725caf64c6f50711a009fe0f1fa03c"
+      "sha256": "b512044aefcab479d9293a93944d4b24969b3884adcf1f16a7c8069c1fa9f834"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46678,
-      "sha256": "3c63e450064aaa30a34404922d8a2384e452a428bbce877c039955c696cfc31c"
+      "sha256": "44d725025310c513f70b2b3d56831063a108d9c851337fb411329cbe7a62687a"
     },
     {
       "nome": "requirements.txt",
@@ -1052,8 +1062,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 17886,
-      "sha256": "82da60a7131b38e98f791ad27d4be99ff7cabe9714f8a5d8b2d7ae589b8fa73b"
+      "bytes": 18828,
+      "sha256": "bac6c951db0077f03ca4f0be590c61084c0e9572dad66d085bf179a537598cf8"
     }
   ]
 }
