@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.7",
+  "versao": "3.6.8",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -497,8 +497,8 @@
     },
     {
       "nome": "src/panel-design.js",
-      "bytes": 17739,
-      "sha256": "3367f15966d747a958d48da0dfd58a2fa20df16f213c8337eb0fb3d33262e243"
+      "bytes": 18583,
+      "sha256": "b37a88c594e3ab4d6519e97e49c6748af165a1da08f500acc28a8f8ece18e6f2"
     },
     {
       "nome": "src/panel-diagnostic.js",
@@ -507,8 +507,8 @@
     },
     {
       "nome": "src/panel-experience.js",
-      "bytes": 24588,
-      "sha256": "1ece6a8eb653c3ff980182a084ff094d136eeff8f43f356a37927032aeeaa44c"
+      "bytes": 24845,
+      "sha256": "6735ea5ac363b14cc8758e6d8ca6988af63ecc296ab23e5fc85bea951bc1a194"
     },
     {
       "nome": "src/panel-function-checks.js",
@@ -521,9 +521,14 @@
       "sha256": "37a28a125930a0b1b14ddbb517c356c1654884a24ba5d8e5d06fb04e253fb1fa"
     },
     {
+      "nome": "src/panel-icons.js",
+      "bytes": 5849,
+      "sha256": "d806776621be633675d79489f88228aa03bb7851cf523265ae58ed793586e713"
+    },
+    {
       "nome": "src/panel-page.js",
-      "bytes": 25450,
-      "sha256": "f935a00dbce71e7a2666697ad3182843d4d0824354a6813f86f341c52f5a1640"
+      "bytes": 25699,
+      "sha256": "1e85349d38e0e6e52e243f3d34efd25c027497cde2c1c1366d41bd54f9589e28"
     },
     {
       "nome": "src/panel-previews.js",
@@ -687,8 +692,8 @@
     },
     {
       "nome": "src/update-panel.js",
-      "bytes": 12686,
-      "sha256": "45d38eb7295dbac77c74ce71240e7be41260b52d2e5ec60bdc4ce8105d02e989"
+      "bytes": 12734,
+      "sha256": "5aa84d6541b19120033c4c72c42a6a7fb507b5c779b1b535678b52eeb8b5ea07"
     },
     {
       "nome": "src/update-progress.js",
@@ -908,7 +913,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46678,
-      "sha256": "59d11f5866e815c557c8b2e98b3be4bc2960fed7d28e01baccf9231b72fcf9a8"
+      "sha256": "e630b39c1e8446fee1da8c9e72be7aae442cb1bf9c6f2b009512e9c9f6c4fc77"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1018,12 +1023,12 @@
     {
       "nome": "package.json",
       "bytes": 832,
-      "sha256": "726861237502ee22fb153f2635833e059f37fac33249b321b86d13bfb7091df3"
+      "sha256": "20ced11310f6214c21e65b5b821c769381f5b6edacf4788952ff71fe1f9000cd"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46678,
-      "sha256": "59d11f5866e815c557c8b2e98b3be4bc2960fed7d28e01baccf9231b72fcf9a8"
+      "sha256": "e630b39c1e8446fee1da8c9e72be7aae442cb1bf9c6f2b009512e9c9f6c4fc77"
     },
     {
       "nome": "requirements.txt",
