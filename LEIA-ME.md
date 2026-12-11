@@ -83,7 +83,7 @@ O menu **Atualizações** verifica Releases estáveis, prepara o pacote e permit
 
 Se a instalação falhar, o auxiliar tenta restaurar os arquivos e **o banco inteiro do backup anterior à atualização**. Registros criados depois desse backup podem ser perdidos; ações feitas no Discord não são desfeitas. Uma cópia do banco encontrado antes da recuperação é preservada. Não há garantia de sucesso se faltarem permissões, espaço, Node ou dependências.
 
-Se o painel não voltar, **pare todas as instâncias do bot e do painel** e execute `atalhos/manutencao/Recuperar atualizacao.cmd`. Esse atalho usa a cópia independente do auxiliar e não depende de `node_modules`. O histórico também oferece **Recuperar versão anterior**, com confirmação **RECUPERAR**, quando a última atualização concluída ainda é elegível. Recuperações iniciadas pelo painel também preservam uma cópia atual. Depois, confira os dados e o estado do bot.
+Se o painel não voltar, **pare todas as instâncias do bot e do painel** e execute `atalhos/manutencao/Recuperar atualizacao.cmd`. Esse atalho usa a cópia independente do auxiliar e não depende de `node_modules`. O histórico também oferece **Recuperar versão anterior**, com o botão **Confirmar recuperação** a partir da versão 3.6.3, quando a última atualização concluída ainda é elegível. Recuperações iniciadas pelo painel também preservam uma cópia atual. Depois, confira os dados e o estado do bot.
 
 ### Publicar os pacotes para o seu bot
 

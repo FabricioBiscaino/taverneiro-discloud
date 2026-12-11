@@ -268,7 +268,11 @@ export function createPanelServer({
       return json(429, { mensagem: 'Muitas solicitações. Aguarde um minuto.' });
     try {
       if (req.method === 'GET' && path === '/api/saude-painel')
-        return json(200, { versao: BOT_VERSION, instancia: instanceId, banco: runtime.database?.kind ?? 'sqlite' });
+        return json(200, { versao: BOT_VERSION, instancia: instanceId, banco: runtime.database?.kind ?? 'sqlite', emManutencao: maintenance() || updater.maintenance() });
+      if (req.method === 'GET' && path === '/api/atualizador/progresso') {
+        const progress = updater.progress?.(url.searchParams.get('id'), req.headers['x-taverna-progresso']);
+        return progress ? json(200, progress) : json(403, { mensagem: 'Acompanhamento indisponível ou expirado.' });
+      }
       if (maintenance())
         return json(503, { mensagem: 'Atualização em validação. Aguarde a liberação do painel.' });
       if (req.method === 'GET' && path === '/logo.png') {
@@ -313,7 +317,7 @@ export function createPanelServer({
               error.message === 'Entre com sua conta do Discord para acessar o painel.'
                 ? ''
                 : error.message,
-              { origin },
+              { origin, nonce },
             ),
           );
         throw error;
@@ -410,6 +414,7 @@ export function createPanelServer({
           '/api/atualizador/config',
           '/api/atualizador/verificar',
           '/api/atualizador/preparar',
+          '/api/atualizador/acompanhar',
           '/api/atualizador/instalar',
           '/api/atualizador/recuperar',
         ].includes(path)
@@ -455,6 +460,8 @@ export function createPanelServer({
           if (path === '/api/atualizador/verificar') return json(200, await updater.check(true));
           if (path === '/api/atualizador/preparar')
             return json(200, await updater.prepare(data, session.user.id));
+          if (path === '/api/atualizador/acompanhar')
+            return json(200, await updater.track(data));
           if (['/api/atualizador/instalar', '/api/atualizador/recuperar'].includes(path)) {
             const result = path.endsWith('/recuperar')
               ? await updater.recover(data, session.user.id)
@@ -757,7 +764,7 @@ export function createPanelServer({
                 )
               ? error.message
               : 'Não foi possível concluir a operação. Confira a configuração da hospedagem.';
-        if (path === '/oauth/callback') return html(status, loginPage(message, { origin }));
+        if (path === '/oauth/callback') return html(status, loginPage(message, { origin, nonce }));
         json(status, { mensagem: message });
       }
     }

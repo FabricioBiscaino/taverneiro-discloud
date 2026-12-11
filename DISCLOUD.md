@@ -100,8 +100,9 @@ acontece sozinha: preparação, revisão e confirmação continuam obrigatórias
 A partir da versão 3.5.9, a instalação é autorizada pelo botão **Confirmar
 instalação**, sem digitar ATUALIZAR. A autorização continua vinculada ao pacote e
 ao hash do plano revisado, com administrador revalidado, origem e CSRF conferidos,
-backup e histórico preservados. A recuperação de uma versão anterior mantém a
-confirmação RECUPERAR por restaurar também dados do backup. Ao atualizar uma
+backup e histórico preservados. A partir da 3.6.3, a recuperação usa somente o
+botão **Confirmar recuperação**, mantendo a revisão dos efeitos e a cópia do estado
+atual, sem digitar RECUPERAR. Ao atualizar uma
 instalação mais antiga para 3.5.9, a primeira confirmação ainda segue a interface
 antiga; o novo botão passa a valer depois que a versão for instalada.
 
@@ -184,3 +185,13 @@ antes de reabrir o painel e o bot. Não altera o arquivo de backup e mantém a v
 de XP, contas, configurações, playlists, atendimentos e demais dados. Diferenças de
 auditoria não reconhecidas continuam bloqueando a ativação. A 3.5.3 foi retirada da
 lista de Releases estáveis após esse diagnóstico; a distribuição passa para 3.5.4.
+
+## Acompanhamento de atualizações (3.6.3)
+
+A barra mostra progresso por etapas confirmadas: backup, encerramento, cópia, instalação, dependências e validação. Os percentuais representam etapas, não bytes transferidos ou uma previsão de duração. Na falta de conexão durante o reinício, mantém a última etapa e aguarda o portal; não anuncia sucesso enquanto o serviço ainda está em manutenção.
+
+O acompanhamento pode ser retomado ao recarregar a mesma aba, inclusive na tela de login. Uma autorização temporária, emitida apenas após validar administrador, origem e CSRF, permite somente ler o progresso daquele trabalho por uma hora. Ela não permite instalar, recuperar, ler o cofre ou acessar configurações. O cabeçalho de consulta não usa o nonce de controle do instalador.
+
+Ao recuperar uma versão anterior à 3.6.3, o acompanhamento retorna ao histórico quando identifica o portal na versão esperada. Como essa versão antiga não oferece a consulta por etapas, a barra não anuncia conclusão: confirme o resultado no histórico.
+
+Os novos controles passam a valer depois de instalar a 3.6.3. A instalação dessa versão iniciada em uma interface anterior ainda usa o acompanhamento antigo. O aviso técnico sobre credenciais e callback foi removido da tela de login; a configuração continua documentada aqui. A confirmação RESTAURAR do menu de backups do banco não faz parte da recuperação de versão e permanece inalterada.
