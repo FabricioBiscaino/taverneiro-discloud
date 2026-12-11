@@ -10,4 +10,4 @@ RUN npm ci --omit=dev --no-audit --no-fund && python3 -m venv .venv && .venv/bin
 COPY --chown=1000:1000 . .
 ENV DATA_DIR=/home/discloud/taverneiro PUBLIC_ORIGIN=https://taverneiro.discloud.app TAVERNA_REQUIRE_IMPORT=1 TAVERNA_AUTO_START=0 FFMPEG_PATH=/usr/bin/ffmpeg YTDLP_PATH=/app/.venv/bin/yt-dlp
 EXPOSE 8080
-CMD ["node", "scripts/discloud/supervisor.js"]
+CMD ["node", "scripts/discloud/image-entry.js"]
