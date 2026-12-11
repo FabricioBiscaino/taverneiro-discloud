@@ -192,6 +192,8 @@ A barra mostra progresso por etapas confirmadas: backup, encerramento, cópia, i
 
 O acompanhamento pode ser retomado ao recarregar a mesma aba, inclusive na tela de login. Uma autorização temporária, emitida apenas após validar administrador, origem e CSRF, permite somente ler o progresso daquele trabalho por uma hora. Ela não permite instalar, recuperar, ler o cofre ou acessar configurações. O cabeçalho de consulta não usa o nonce de controle do instalador.
 
+A partir da 3.6.5, a barra fecha automaticamente após uma atualização ou recuperação solicitada concluir com sucesso e o portal sair da manutenção. A autorização de acompanhamento é removida da aba para que a barra não reapareça ao recarregar. Falhas e retornos automáticos à versão anterior continuam visíveis para revisão; os resultados permanecem no histórico.
+
 Ao recuperar uma versão anterior à 3.6.3, o acompanhamento retorna ao histórico quando identifica o portal na versão esperada. Como essa versão antiga não oferece a consulta por etapas, a barra não anuncia conclusão: confirme o resultado no histórico.
 
 Os novos controles passam a valer depois de instalar a 3.6.3. A instalação dessa versão iniciada em uma interface anterior ainda usa o acompanhamento antigo. O aviso técnico sobre credenciais e callback foi removido da tela de login; a configuração continua documentada aqui. A confirmação RESTAURAR do menu de backups do banco não faz parte da recuperação de versão e permanece inalterada.

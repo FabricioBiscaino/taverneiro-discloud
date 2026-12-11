@@ -252,7 +252,7 @@ function browser(storage, fetcher) {
   return { elements, queue, redirects, window };
 }
 const flush = () => new Promise((r) => setImmediate(r));
-test('barra mantém última etapa sem conexão, aguarda liberação e retoma após recarregar sem redirecionar em loop', async () => {
+test('barra mantém última etapa sem conexão e fecha após concluir e liberar o portal, sem reaparecer ao recarregar', async () => {
   const storage = new Map(),
     id = 'a'.repeat(24),
     token = 'b'.repeat(64);
@@ -265,6 +265,7 @@ test('barra mantém última etapa sem conexão, aguarda liberação e retoma ap�
         etapa: phase >= 2 ? 'Atualização concluída' : 'Criando backup',
         percentual: phase >= 2 ? 100 : 15,
         encerrado: phase >= 2,
+        estado: phase >= 2 ? 'concluida' : 'backup',
       });
     }
     return response({ instancia: 'new-instance', emManutencao: phase === 2 });
@@ -282,17 +283,45 @@ test('barra mantém última etapa sem conexão, aguarda liberação e retoma ap�
   ui.queue.shift()();
   await flush();
   assert.equal(ui.redirects.length, 0);
+  assert.equal(ui.elements.get('update-progress').hidden, false);
   assert.match(ui.elements.get('update-progress-detail').textContent, /liberação/);
   phase = 3;
   ui.queue.shift()();
   await flush();
   assert.deepEqual(ui.redirects, ['/#atualizacoes']);
+  assert.equal(ui.elements.get('update-progress').hidden, true);
+  assert.equal(storage.size, 0);
   const reloaded = browser(storage, fetcher);
   await flush();
-  assert.equal(reloaded.elements.get('update-progress-bar').value, 100);
+  assert.equal(reloaded.elements.get('update-progress').hidden, true);
   assert.deepEqual(reloaded.redirects, []);
-  reloaded.elements.get('update-progress-close').onclick();
-  assert.equal(storage.size, 0);
+});
+test('acompanhamento concluído salvo pela interface antiga é fechado ao carregar a nova interface', async () => {
+  const storage=new Map([['taverneiro:update-progress',JSON.stringify({id:'a'.repeat(24),token:'b'.repeat(64),instance:'old-instance',operacao:'instalar',started:Date.now(),reloaded:true})]]);
+  const ui=browser(storage,async path=>({ok:true,status:200,json:async()=>path.includes('progresso')
+    ? {estado:'concluida',etapa:'Atualização concluída',percentual:100,encerrado:true,erro:false}
+    : {instancia:'new-instance',emManutencao:false}}));
+  await flush();
+  assert.equal(ui.elements.get('update-progress').hidden,true);
+  assert.equal(storage.size,0);
+  assert.deepEqual(ui.redirects,[]);
+});
+test('recuperação solicitada fecha ao concluir; falhas e retorno automático à versão anterior continuam visíveis', async () => {
+  for (const [operacao, estado, erro, hidden] of [
+    ['recuperar','recuperada',false,true],
+    ['instalar','falhou',true,false],
+    ['instalar','precisa_recuperacao',true,false],
+    ['instalar','recuperada',false,false],
+  ]) {
+    const storage=new Map(),ui=browser(storage,async path=>({ok:true,status:200,json:async()=>path.includes('progresso')
+      ? {etapa:estado,estado,erro,percentual:erro?null:100,encerrado:true}
+      : {instancia:'same-instance',emManutencao:false}}));
+    ui.window.TavernaUpdateProgress.start({id:'a'.repeat(24),token:'b'.repeat(64),operacao},'same-instance');
+    await flush();
+    assert.equal(ui.elements.get('update-progress').hidden,hidden,estado);
+    assert.equal(storage.size,hidden?0:1,estado);
+    if(!hidden){assert.equal(ui.elements.get('update-progress-close').hidden,false);ui.elements.get('update-progress-close').onclick();assert.equal(storage.size,0);}
+  }
 });
 test('recuperação de versão sem API de progresso volta ao histórico sem anunciar conclusão', async () => {
   let version = '3.6.3';

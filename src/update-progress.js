@@ -63,9 +63,14 @@ export const UPDATE_PROGRESS_SCRIPT = String.raw`
    if(result.encerrado){
     $('update-progress-close').hidden=false;
     const healthResponse=await fetch('/api/saude-painel',{cache:'no-store',signal:AbortSignal.timeout(6000)}),health=await healthResponse.json();
+    if(active!==current)return;
     if(healthResponse.ok&&!health.emManutencao){
-     again=false;window.dispatchEvent(new CustomEvent('taverneiro:update-finished',{detail:result}));
-     if(!current.reloaded&&health.instancia!==current.instance){current.reloaded=true;save();location.assign('/#atualizacoes');}
+     again=false;const redirect=!current.reloaded&&health.instancia!==current.instance;
+     const completed=!result.erro&&(result.estado==='concluida'||(result.estado==='recuperada'&&current.operacao==='recuperar'));
+     if(completed){stop();box.hidden=true;}
+     else if(redirect){current.reloaded=true;save();}
+     window.dispatchEvent(new CustomEvent('taverneiro:update-finished',{detail:result}));
+     if(redirect)location.assign('/#atualizacoes');
     }else $('update-progress-detail').textContent='Validação concluída. Aguardando a liberação do portal…';
    }
   }catch(error){if(active!==current)return;if(error.expired){again=false;show('Acompanhamento indisponível',lastPercent,error.message,true);$('update-progress-close').hidden=false;}
