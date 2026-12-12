@@ -23,6 +23,7 @@ export class GroupService {
     r.reconfirmacoes ??= {};
     r.inscritos ??= [];
     r.espera ??= [];
+    if (Object.hasOwn(r, 'salaMovimentosPendentes')) { delete r.salaMovimentosPendentes; r.sujo = true; }
     const opening = this.up.cfg.grupos.salas && !r.sala && live(r) ? this.voice.openingAt(r) : null;
     if (r.salaAgendadaPara !== opening) { r.salaAgendadaPara = opening; r.sujo = true; }
     if (!r.divulgacoes) {
@@ -100,10 +101,10 @@ export class GroupService {
       this.s.achievement(id, 'primeiro_grupo');
       await this.s.publish(r);
       try {
-        return await this.voice.move(r, id);
+        return await this.voice.destination(r, id);
       } catch (e) {
         this.s.recordFailure('grupo_voz', e);
-        return 'Sua vaga foi confirmada, mas não consegui mover você. Confira o acesso da sala com a equipe.';
+        return 'Sua vaga foi confirmada, mas não consegui conferir o acesso à sala. Procure a equipe.';
       }
     }
     ensure(r.espera.length < 100, 'A fila chegou ao limite de 100 pessoas.');
@@ -113,7 +114,7 @@ export class GroupService {
     await this.fill(r);
     await this.attendance.tick(r);
     await this.s.publish(r);
-    try { return `Você entrou na fila. ${await this.voice.moveWaiting(r, id)}`; }
+    try { return `Você entrou na fila. ${await this.voice.waitingDestination(r, id)}`; }
     catch (error) { this.s.recordFailure('grupo_fila_voz', error); return 'Você entrou na fila. A sala de espera está indisponível; sua posição foi preservada.'; }
   }
   async fill(r) {
@@ -132,7 +133,7 @@ export class GroupService {
         'grupo',
         r.id,
         [
-          ['aceitar', 'Aceitar vaga e entrar'],
+          ['aceitar', 'Aceitar vaga'],
           ['desistir', 'Desistir'],
         ],
         `⚔️ **Sua vez na fila!**\n${this.info(r)}\n\nConfirme até ${stamp(expires)}. O convite é pessoal.`,
@@ -159,12 +160,12 @@ export class GroupService {
     this.s.save();
     await this.s.publish(r);
     try {
-      const result = await this.voice.move(r, id);
+      const result = await this.voice.destination(r, id);
       await this.voice.syncWaiting(r);
       return result;
     } catch (e) {
       this.s.recordFailure('grupo_voz', e);
-      return 'Vaga confirmada. Não consegui mover você agora; entre na sala do grupo ou procure a equipe.';
+      return 'Vaga confirmada. Não consegui conferir o acesso à sala; procure a equipe.';
     }
   }
   async leave(r, id) {
@@ -410,7 +411,6 @@ export class GroupService {
               const wantsWaiting = this.up.cfg.grupos.salas && this.up.cfg.grupos.salaEsperaAutomatica !== false &&
                 this.voice.waiting(r).length > 0;
               if (!!r.salaEspera !== !!wantsWaiting) await this.voice.syncWaiting(r);
-              await this.voice.movePending(r);
               r.erroSala = false;
               r.proximaVoz = null;
               this.s.save();
@@ -532,15 +532,8 @@ export class GroupService {
         },
       );
     }
-    if (after.channelId && before.channelId !== after.channelId && !after.member?.user?.bot) {
-      const groups = Object.values(this.s.data.registros).filter(g => g.tipo === 'grupo' && live(g) &&
-        (g.inscritos.includes(uid) || this.voice.waiting(this.init(g)).includes(uid)));
-      const unique = groups.length === 1 && groups[0].id === r.id;
-      if (r.inscritos.includes(uid) && after.channelId !== r.sala && (unique || after.channelId === r.salaEspera))
-        await this.voice.move(r, uid);
-      else if (unique && this.voice.waiting(r).includes(uid) && after.channelId !== r.salaEspera)
-        await this.voice.moveWaiting(r, uid);
-    }
+    if (r.salaEspera && before.channelId === r.salaEspera && after.channelId !== r.salaEspera)
+      await this.voice.cleanupWaiting(r);
     if (r.sala && (before.channelId === r.sala || after.channelId === r.sala)) {
       const ch = await this.s.client.channels.fetch(r.sala);
       r.salaVaziaDesde = ch.members.some((m) => !m.user.bot) ? null : this.s.now();

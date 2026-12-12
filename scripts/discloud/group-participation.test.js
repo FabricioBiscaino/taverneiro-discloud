@@ -64,13 +64,15 @@ test('fila cria sala privada por grupo, preserva reservas e apaga só a própria
   const wait = await f.groups.voice.syncWaiting(f.r);
   assert.equal(f.created.length, 1); assert.equal(wait.parentId, categoryId);
   assert.equal(f.created[0].permissionOverwrites[0].id, guildId);
-  await f.groups.voice.moveWaiting(f.r, 'waiting1', wait);
-  assert.equal(f.members.get('waiting1').voice.channelId, wait.id);
+  const link = await f.groups.voice.waitingDestination(f.r, 'waiting1', wait);
+  assert.match(link, new RegExp(wait.id));
+  assert.equal(f.members.get('waiting1').voice.channelId, f.outside.id);
   await f.groups.voice.syncWaiting(f.r); assert.equal(f.created.length, 1);
   await f.groups.leave(f.r, 'confirmed');
   assert.ok(f.r.reservas.waiting1); assert.equal(f.r.salaEspera, wait.id);
   await f.groups.confirm(f.r, 'waiting1');
-  assert.equal(f.members.get('waiting1').voice.channelId, f.main.id);
+  assert.equal(f.members.get('waiting1').voice.channelId, f.outside.id);
+  assert.equal(f.moves.length, 0);
   assert.equal(f.r.salaEspera, null); assert.deepEqual(f.deleted, [wait.id]);
   assert.ok(f.channels.has(f.main.id)); assert.ok(f.channels.has(f.outside.id));
 });
@@ -81,18 +83,21 @@ test('salas alheias ou movidas de categoria não são alteradas nem apagadas', a
   await assert.rejects(f.groups.voice.cleanupWaiting(f.r), /não corresponde/);
   assert.equal(f.deleted.length, 0); assert.ok(f.channels.has(wait.id));
 });
-test('entrar e sair da fila cria, move e remove a sala sem depender de manutenção manual', async () => {
+test('entrar e sair da fila cria e remove a sala sem mover o participante', async () => {
   const f = fixture();
   await f.groups.join(f.r, 'waiting1');
-  assert.ok(f.r.salaEspera); assert.equal(f.members.get('waiting1').voice.channelId, f.r.salaEspera);
+  assert.ok(f.r.salaEspera); assert.equal(f.members.get('waiting1').voice.channelId, f.outside.id);
+  assert.equal(f.moves.length, 0);
   await f.groups.voice.cleanupWaiting(f.r); assert.equal(f.deleted.length, 0);
   await f.groups.leave(f.r, 'waiting1');
   assert.equal(f.r.salaEspera, null); assert.equal(f.deleted.length, 1);
 });
 test('encerrar grupo remove a sala da fila e preserva uma sala principal ainda ocupada', async () => {
   const f = fixture(); f.r.espera = ['waiting1'];
-  const wait = await f.groups.voice.syncWaiting(f.r); await f.groups.voice.moveWaiting(f.r, 'waiting1', wait);
-  await f.groups.voice.move(f.r, 'confirmed');
+  const wait = await f.groups.voice.syncWaiting(f.r);
+  // O próprio membro entra nas salas; as ações do serviço nunca o transportam.
+  await f.members.get('waiting1').voice.setChannel(wait);
+  await f.members.get('confirmed').voice.setChannel(f.main);
   await f.groups.finish(f.r, 'owner', 'Partida encerrada');
   assert.equal(f.r.salaEspera, null); assert.ok(f.channels.has(f.main.id));
   assert.equal(f.members.get('waiting1').voice.channelId, null);
@@ -114,7 +119,8 @@ test('cinco minutos antes pergunta a confirmados e fila uma única vez e protege
     isButton: () => true, isModalSubmit: () => false }), /pertence/);
   await f.answer(job, 'presenca_sim');
   assert.equal(f.r.presencaFinal.pessoas.confirmed.resposta, 'sim');
-  assert.equal(f.members.get('confirmed').voice.channelId, f.main.id);
+  assert.equal(f.members.get('confirmed').voice.channelId, f.outside.id);
+  assert.equal(f.moves.length, 0);
   await assert.rejects(f.answer(job, 'presenca_sim'), /já foi registrada|já foi respondida/);
 });
 test('sem resposta inicial mantém a vaga e pergunta de novo só aos confirmados até dez minutos após o início', async () => {
@@ -155,7 +161,8 @@ test('reservas vencem em cinco minutos durante o jogo e chamam a fila em ordem a
   const thirdJob = f.jobs().find(job => job.user === 'waiting3' && job.details.reserva);
   await f.answer(thirdJob, 'aceitar');
   assert.ok(f.r.inscritos.includes('waiting3')); assert.equal(f.r.salaEspera, null);
-  assert.equal(f.members.get('waiting3').voice.channelId, f.main.id);
+  assert.equal(f.members.get('waiting3').voice.channelId, f.outside.id);
+  assert.equal(f.moves.length, 0);
 });
 test('recusa de quem está na fila cancela a participação, e a confirmação de interesse não fura a ordem', async () => {
   const f = fixture(); f.r.espera = ['waiting1', 'waiting2'];
@@ -200,7 +207,7 @@ test('DM bloqueada avisa a equipe e não equivale a presença confirmada', async
   assert.equal(f.attendanceJob('confirmed', 2).cancelado, true); assert.equal(staff.length, 2);
   f.setTime(10); await f.groups.tick(); assert.equal(f.r.inscritos.includes('confirmed'), false);
 });
-test('confirmados offline recebem orientação e são movidos ao entrar em voz, sem mover membros com vários grupos', async () => {
+test('confirmados recebem link e não são movidos ao entrar em voz, com um ou vários grupos', async () => {
   const f = fixture(); await f.members.get('confirmed').voice.disconnect();
   f.setTime(-5); await f.groups.attendance.tick(f.r); await f.up.deliver();
   const answer = await f.answer(f.attendanceJob('confirmed', 1), 'presenca_sim');
@@ -208,7 +215,7 @@ test('confirmados offline recebem orientação e são movidos ao entrar em voz, 
   await f.members.get('confirmed').voice.setChannel(f.outside);
   await f.groups.voiceEvent({ channelId: null }, { guild: f.main.guild, channelId: f.outside.id,
     id: 'confirmed', member: f.members.get('confirmed') });
-  assert.equal(f.members.get('confirmed').voice.channelId, f.main.id);
+  assert.equal(f.members.get('confirmed').voice.channelId, f.outside.id);
   f.s.data.registros.other = { ...f.r, id: 'other' };
   await f.members.get('confirmed').voice.setChannel(f.outside);
   await f.groups.voiceEvent({ channelId: null }, { guild: f.main.guild, channelId: f.outside.id,
@@ -238,13 +245,14 @@ test('cria grupo, card e inscrições antes da sala, sem exigir criação anteci
   assert.ok(r.inscritos.includes('confirmed')); assert.match(joined, /programada para/);
   assert.equal(f.created.length, 0); assert.equal(f.moves.length, 0);
 });
-test('ciclo cria uma única sala ao atingir 30 minutos e move os confirmados que já estão em voz', async () => {
+test('ciclo cria uma única sala ao atingir 30 minutos e mantém os confirmados onde estão', async () => {
   const f = scheduledFixture(); f.setTime(-31); await f.groups.tick();
   assert.equal(f.r.sala, null); assert.equal(f.created.length, 0); assert.equal(f.r.erroSala, false);
   f.setTime(-30); await f.groups.tick();
   assert.ok(f.r.sala); assert.equal(f.created.length, 1); assert.equal(f.r.salaAgendadaPara, null);
-  assert.equal(f.members.get('owner').voice.channelId, f.r.sala);
-  assert.equal(f.members.get('confirmed').voice.channelId, f.r.sala);
+  assert.equal(f.members.get('owner').voice.channelId, f.outside.id);
+  assert.equal(f.members.get('confirmed').voice.channelId, f.outside.id);
+  assert.equal(f.moves.length, 0);
   await f.groups.tick(); assert.equal(f.created.length, 1); assert.equal(f.errors.length, 0);
 });
 test('cria imediatamente dentro do prazo e respeita antecedência personalizada, zero e virada do dia', async () => {
@@ -258,16 +266,21 @@ test('cria imediatamente dentro do prazo e respeita antecedência personalizada,
   const f = scheduledFixture(); f.setTime(-10); assert.ok(await f.groups.voice.ensureRoom(f.r));
   assert.equal(f.created.length, 1);
 });
-test('fila não antecipa sala principal e promoção preserva a voz até a abertura, quando a fila é removida', async () => {
+test('promoção mantém o membro na sala da fila até que ele próprio saia, mesmo após abrir a principal', async () => {
   const f = scheduledFixture(); f.setTime(-60); f.r.espera = ['waiting1'];
   const waiting = await f.groups.voice.syncWaiting(f.r);
   assert.equal(f.r.sala, null); assert.ok(waiting); assert.equal(f.created.length, 1);
-  await f.groups.voice.moveWaiting(f.r, 'waiting1', waiting);
+  await f.members.get('waiting1').voice.setChannel(waiting); f.moves.length = 0;
   await f.groups.leave(f.r, 'confirmed'); await f.groups.confirm(f.r, 'waiting1');
   assert.ok(f.r.inscritos.includes('waiting1')); assert.equal(f.r.salaEspera, waiting.id);
   assert.equal(f.members.get('waiting1').voice.channelId, waiting.id); assert.equal(f.deleted.length, 0);
   f.setTime(-30); await f.groups.tick();
-  assert.equal(f.members.get('waiting1').voice.channelId, f.r.sala);
+  assert.equal(f.members.get('waiting1').voice.channelId, waiting.id);
+  assert.equal(f.moves.length, 0);
+  const main = f.channels.get(f.r.sala);
+  await f.members.get('waiting1').voice.setChannel(main);
+  await f.groups.voiceEvent({ channelId: waiting.id }, { guild: main.guild, id: 'waiting1', channelId: main.id,
+    member: f.members.get('waiting1') });
   assert.equal(f.r.salaEspera, null); assert.deepEqual(f.deleted, [waiting.id]);
 });
 test('reagendamento recalcula abertura pendente e mantém salas existentes sem exclusão', async () => {
@@ -289,4 +302,21 @@ test('reinício antes do prazo não cria sala e cancelamento ou função pausada
   assert.equal(await g.groups.voice.ensureRoom(g.r), null); assert.equal(g.created.length, 0);
   g.r.status = 'aberto'; g.up.cfg.grupos.salas = false;
   assert.equal(await g.groups.voice.ensureRoom(g.r), null); assert.equal(g.created.length, 0);
+});
+test('inscrição com sala já aberta informa o destino e descarta movimentos pendentes antigos', async () => {
+  const f = fixture(); f.r.inscritos = ['owner']; f.r.salaMovimentosPendentes = ['owner', 'confirmed'];
+  f.groups.init(f.r); assert.equal(Object.hasOwn(f.r, 'salaMovimentosPendentes'), false);
+  const result = await f.groups.join(f.r, 'confirmed'); assert.match(result, new RegExp(f.main.id));
+  await f.groups.tick();
+  assert.equal(f.members.get('confirmed').voice.channelId, f.outside.id);
+  assert.equal(f.members.get('owner').voice.channelId, f.outside.id); assert.equal(f.moves.length, 0);
+});
+test('manutenção de uma fila com outras pessoas não transporta um participante promovido', async () => {
+  const f = fixture(); f.r.espera = ['waiting1', 'waiting2'];
+  const wait = await f.groups.voice.syncWaiting(f.r);
+  await f.members.get('waiting1').voice.setChannel(wait); f.moves.length = 0;
+  await f.groups.leave(f.r, 'confirmed'); await f.groups.confirm(f.r, 'waiting1');
+  await f.groups.voice.syncWaiting(f.r); await f.groups.tick();
+  assert.equal(f.members.get('waiting1').voice.channelId, wait.id);
+  assert.equal(f.members.get('waiting2').voice.channelId, f.outside.id); assert.equal(f.moves.length, 0);
 });

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "versao": "3.6.12",
+  "versao": "3.6.13",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
@@ -397,18 +397,18 @@
     },
     {
       "nome": "src/group-attendance.js",
-      "bytes": 5531,
-      "sha256": "a5ffc19729689c87a4ddaee255bbfe425a49305c239c62ebc021979f2fac2666"
+      "bytes": 5540,
+      "sha256": "1d9dbe4e62c6264a3401aa40e9a75199e7948f4b3097aaa2c739c641633f7dee"
     },
     {
       "nome": "src/group-service.js",
-      "bytes": 23109,
-      "sha256": "e7d5ccdcc3f561f9589660bc3d157f85fc51b673953ca5d92ea873c7e3ce69f0"
+      "bytes": 22635,
+      "sha256": "89b3557d23a6a54c9939bd2b0ae08fbe91b83097d6f1fc1386938bc5fecd2b13"
     },
     {
       "nome": "src/group-voice.js",
-      "bytes": 13967,
-      "sha256": "b7a32b2d2547d6b3495c0115aa93d2e3d919e6edcf3b5a692abaf2266c5ce563"
+      "bytes": 12331,
+      "sha256": "565fadfcb1eefed394041123ea4c10eecf302a4cf202e63f7682d3c3eb3428e7"
     },
     {
       "nome": "src/handlers.js",
@@ -552,8 +552,8 @@
     },
     {
       "nome": "src/panel-page.js",
-      "bytes": 27446,
-      "sha256": "ce9065d623512acd7de7956185b2dc7325a8fa8ce98251a306e7af39cb2973a7"
+      "bytes": 27494,
+      "sha256": "e6e973fb721d2d9d37df23799b18ae33658cbdce3377ce45b88edf0df80b3729"
     },
     {
       "nome": "src/panel-previews.js",
@@ -938,7 +938,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46680,
-      "sha256": "e93a6fa0e0f503b57421026188cf40ba2635f45d53a1fcd3b51ce4afbbf0866d"
+      "sha256": "8ea77b3b1daca1c1ac60f7a079c4d79f37eb4583340bdf8732ceaa0435243ed9"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1048,12 +1048,12 @@
     {
       "nome": "package.json",
       "bytes": 833,
-      "sha256": "86a11e8ae5e4859a8ce61805fa68e309abc24fe20b8a2ea5449e7e4b6a93eb46"
+      "sha256": "3deddbf248623754389652067e0fe4c9bcbd8ce98ff2ad02e2a6aebc6d15f243"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46680,
-      "sha256": "e93a6fa0e0f503b57421026188cf40ba2635f45d53a1fcd3b51ce4afbbf0866d"
+      "sha256": "8ea77b3b1daca1c1ac60f7a079c4d79f37eb4583340bdf8732ceaa0435243ed9"
     },
     {
       "nome": "requirements.txt",
@@ -1107,8 +1107,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 31712,
-      "sha256": "c84c3790e215e4e22fc08f22060ca63629aebb1b1e4e5ca42833550d15903aa9"
+      "bytes": 33041,
+      "sha256": "3565e497cbc2316186d14de8e99957e17736b5ed274b37e3a2322b326122d11f"
     }
   ]
 }

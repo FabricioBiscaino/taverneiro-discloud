@@ -102,7 +102,6 @@ export class GroupVoice {
     r.salaCategoria = categoryId;
     r.salaCriada = true;
     r.salaAgendadaPara = null;
-    r.salaMovimentosPendentes = [...r.inscritos];
     r.vozSuja = true; r.sujo = true;
     s.save();
     return ch;
@@ -196,21 +195,15 @@ export class GroupVoice {
       r.salaEspera = ch.id; r.salaEsperaCategoria = category.id; r.salaEsperaCriada = true;
       r.sujo = true; this.s.save();
     }
-    for (const member of ch.members.values())
-      if (r.inscritos.includes(member.id) && member.voice.channelId === ch.id) await this.move(r, member.id);
     const awaitingMain = [...ch.members.values()].filter(member => r.inscritos.includes(member.id)).map(member => member.id);
     await this.syncPermissions(ch, [...waiting, ...awaitingMain]);
     return ch;
   }
-  async moveWaiting(r, id, room = null) {
+  async waitingDestination(r, id, room = null) {
     const ch = room ?? await this.syncWaiting(r);
     if (!ch) return 'Sua posição na fila foi preservada.';
-    const member = await ch.guild.members.fetch(id);
     ensure(this.up.enabled('grupo') && this.waiting(r).includes(id), 'A posição na fila mudou.');
-    if (!member.voice.channelId) return `Você está na fila. Entre em <#${ch.id}> para aguardar.`;
-    if (member.voice.channelId !== ch.id)
-      await member.voice.setChannel(ch, 'Participante aguardando uma vaga neste grupo');
-    return `Você está na fila, em <#${ch.id}>. A entrada na sala do grupo depende de aceitar uma vaga.`;
+    return `Você está na fila. Entre em <#${ch.id}> se desejar aguardar em voz. A vaga depende de aceitar o convite.`;
   }
   async cleanupWaiting(r) {
     if (!this.up.enabled('grupo') || !r.salaEspera) return;
@@ -221,59 +214,39 @@ export class GroupVoice {
     });
     if (ch) {
       ensure(this.ownedWaiting(ch, r), 'A sala de espera não corresponde ao grupo salvo.');
+      if (this.up.cfg.grupos.salas && ['aberto', 'em_jogo'].includes(r.status) &&
+          ch.members.some(member => r.inscritos.includes(member.id))) {
+        await this.syncPermissions(ch, r.inscritos); return;
+      }
       for (const member of ch.members.values()) {
         if (member.voice.channelId !== ch.id) continue;
-        if (this.up.cfg.grupos.salas && r.inscritos.includes(member.id) && ['aberto', 'em_jogo'].includes(r.status)) {
-          await this.move(r, member.id);
-          if (member.voice.channelId === ch.id) return; // Não desconectar quem aguarda a abertura da sala principal.
-        }
-        else await member.voice.disconnect('A fila deste grupo foi encerrada');
+        await member.voice.disconnect('A fila deste grupo foi encerrada');
       }
       ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
       await ch.delete('Fila do grupo encerrada ou sem participantes aguardando');
     }
     r.salaEspera = null; r.salaEsperaCriada = false; r.salaEsperaCategoria = null; r.sujo = true; this.s.save();
   }
-  async movePending(r) {
-    if (!r.salaMovimentosPendentes?.length || !this.up.enabled('grupo')) return;
-    const ch = await this.sync(r);
-    if (!ch) return;
-    const pending = [];
-    for (const id of r.salaMovimentosPendentes) {
-      if (!r.inscritos.includes(id)) continue;
-      const memberships = Object.values(this.s.data.registros).filter(other => other.tipo === 'grupo' &&
-        ['aberto', 'em_jogo'].includes(other.status) && ((other.inscritos ?? []).includes(id) ||
-          (other.espera ?? []).includes(id) || other.reservas?.[id] || other.reconfirmacoes?.[id]));
-      if (memberships.length > 1) continue;
-      try { await this.move(r, id, ch); }
-      catch (error) { pending.push(id); this.s.recordFailure('grupo_voz', error); }
-    }
-    r.salaMovimentosPendentes = pending; this.s.save();
-  }
-  async move(r, id, readyRoom = null) {
-    const ch = readyRoom ?? await this.ensureRoom(r);
+  async destination(r, id) {
+    const ch = await this.ensureRoom(r);
     if (!ch) return this.up.cfg.grupos.salas && this.openingAt(r) !== null
       ? `Sua vaga está confirmada. A sala de voz está programada para ${stamp(this.openingAt(r))}.`
       : 'Sala de voz desativada no painel.';
     ensure(this.owned(ch, r), 'A sala não corresponde ao grupo salvo.');
-    if (!readyRoom) await this.sync(r);
+    await this.sync(r);
     const guild = ch.guild,
       member = await guild.members.fetch(id);
     ensure(
       this.up.enabled('grupo') &&
         r.inscritos.includes(id) &&
         ['aberto', 'em_jogo'].includes(r.status),
-      'A vaga ou a função mudou antes da movimentação.',
+      'A vaga ou a função mudou antes da liberação do acesso.',
     );
-    if (!member.voice.channelId)
-      return `Sua vaga está confirmada. Entre em <#${ch.id}> para participar.`;
     ensure(
       ch.permissionsFor(member)?.has([P.ViewChannel, P.Connect]),
       'A vaga está confirmada, mas falta acesso à sala. Avise a equipe.',
     );
-    if (member.voice.channelId !== ch.id)
-      await member.voice.setChannel(ch, 'Participante aceitou a vaga no grupo');
-    return `Vaga confirmada. Você foi movido para <#${ch.id}>.`;
+    return `Sua vaga está confirmada. Entre em <#${ch.id}> quando desejar participar.`;
   }
   async cleanup(r) {
     if (!this.up.enabled('grupo') || !r.sala || !['concluido', 'cancelado'].includes(r.status))
