@@ -187,4 +187,15 @@ test('portal valida horários e canais de publicação e mantém a edição excl
   assert.match(html, /data-key="melhorias.grupos.canaisDivulgacao"[^>]*multiple/);
   assert.match(html, /data-key="melhorias.grupos.divulgarAntecedenciaMinutos"/);
   assert.equal(PANEL_FIELDS.some(field => field.path === 'melhorias.grupos.canalDivulgacaoId'), false);
+  const schedule = 'melhorias.grupos.salaAntecedenciaMinutos';
+  assert.match(html, /data-key="melhorias.grupos.salaAntecedenciaMinutos"/);
+  assert.equal(PANEL_FIELDS.find(field => field.path === schedule).fallback, 30);
+  for (const value of [0, 30, 45, 1440]) {
+    assert.equal(applyPanelValues(current, { [schedule]: value }).melhorias.grupos.salaAntecedenciaMinutos, value);
+    assert.equal(validateSettingsPatch(current, { [schedule]: value }).melhorias.grupos.salaAntecedenciaMinutos, value);
+  }
+  for (const value of [-1, 1441, '30', 1.5]) {
+    assert.throws(() => applyPanelValues(current, { [schedule]: value }));
+    assert.throws(() => validateSettingsPatch(current, { [schedule]: value }));
+  }
 });

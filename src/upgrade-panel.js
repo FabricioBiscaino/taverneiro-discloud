@@ -57,6 +57,7 @@ export const UPGRADE_FIELDS = [
     UPGRADE_DEFAULTS.atendimento.categorias,
   ),
   f('⚔️ Formar Grupo', 'grupos.salas', 'Criar sala reservada aos confirmados', 'boolean', true),
+  n('⚔️ Formar Grupo', 'grupos.salaAntecedenciaMinutos', 'Criar a sala de voz antes do início (minutos; zero = no início)', 30, 0, 1440),
   f('⚔️ Formar Grupo', 'grupos.salaEsperaAutomatica', 'Criar sala temporária para a fila de cada grupo', 'boolean', true),
   f('⚔️ Formar Grupo', 'grupos.confirmarParticipacao', 'Confirmar participação por mensagem privada antes do início', 'boolean', true),
   ch('⚔️ Formar Grupo', 'grupos.categoriaId', 'Categoria das salas de grupo', [4], 'any'),

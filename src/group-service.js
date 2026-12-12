@@ -23,6 +23,8 @@ export class GroupService {
     r.reconfirmacoes ??= {};
     r.inscritos ??= [];
     r.espera ??= [];
+    const opening = this.up.cfg.grupos.salas && !r.sala && live(r) ? this.voice.openingAt(r) : null;
+    if (r.salaAgendadaPara !== opening) { r.salaAgendadaPara = opening; r.sujo = true; }
     if (!r.divulgacoes) {
       r.divulgacoes = {};
       if (r.divulgacao?.canal && r.divulgacao?.mensagem)
@@ -219,6 +221,8 @@ export class GroupService {
     r.espera = [...new Set(waiting.filter((x) => !participants.includes(x) && x !== r.criador))];
     r.motivoReagendamento = reason;
     r.vozSuja = true;
+    r.proximaVoz = null;
+    this.init(r);
     for (const uid of participants)
       r.reconfirmacoes[uid] = {
         expira: this.deadline(r, true),
@@ -406,6 +410,7 @@ export class GroupService {
               const wantsWaiting = this.up.cfg.grupos.salas && this.up.cfg.grupos.salaEsperaAutomatica !== false &&
                 this.voice.waiting(r).length > 0;
               if (!!r.salaEspera !== !!wantsWaiting) await this.voice.syncWaiting(r);
+              await this.voice.movePending(r);
               r.erroSala = false;
               r.proximaVoz = null;
               this.s.save();

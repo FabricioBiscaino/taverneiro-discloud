@@ -77,7 +77,7 @@ export function activityCard(r) {
   } else if (r.tipo === 'grupo') {
     title = `⚔️ Grupo para ${r.jogo}`;
     description = `**Início:** ${stamp(r.inicio)}\n**Organizador:** ${mention(r.criador)}\n**Vagas ocupadas:** ${r.inscritos.length} de ${r.capacidade}\n**Situação:** ${statusLabel(r.status)}\n\n**Sobre a partida**\n${plain(r.detalhes || 'O organizador não informou detalhes adicionais.')}\n\n**Participantes confirmados**\n${list(r.inscritos)}\n\n**Lista de espera (${r.espera.length})**\n${r.espera.length ? list(r.espera) : 'Nenhum membro na lista de espera.'}${closed ? '\n\nAs inscrições deste grupo estão encerradas.' : '\n\n**Participar da partida**\nUse os botões abaixo para entrar ou cancelar sua participação. Quando as vagas terminarem, novas inscrições entram na lista de espera.'}`;
-    description += `\n\n**Reservas aguardando resposta:** ${Object.keys(r.reservas ?? {}).length + Object.keys(r.reconfirmacoes ?? {}).length}\n**Reagendamentos utilizados:** ${r.reagendamentos ?? 0} de 1${r.sala ? `\n**Sala da partida:** <#${r.sala}>` : ''}${r.salaEspera ? `\n**Sala da fila:** <#${r.salaEspera}>` : ''}${r.motivoEncerramento ? `\n**Motivo do encerramento:** ${plain(r.motivoEncerramento)}` : ''}`;
+    description += `\n\n**Reservas aguardando resposta:** ${Object.keys(r.reservas ?? {}).length + Object.keys(r.reconfirmacoes ?? {}).length}\n**Reagendamentos utilizados:** ${r.reagendamentos ?? 0} de 1${r.sala ? `\n**Sala da partida:** <#${r.sala}>` : r.salaAgendadaPara ? `\n**Criação da sala de voz:** ${stamp(r.salaAgendadaPara)}` : ''}${r.salaEspera ? `\n**Sala da fila:** <#${r.salaEspera}>` : ''}${r.motivoEncerramento ? `\n**Motivo do encerramento:** ${plain(r.motivoEncerramento)}` : ''}`;
     components = buttons(
       r,
       [

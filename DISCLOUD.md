@@ -304,3 +304,31 @@ em voz, participantes vinculados a um único grupo são movidos à sala correspo
 com múltiplos grupos, o bot evita escolher por eles. A sala da fila e a confirmação
 pessoal podem ser desativadas separadamente pelo administrador. O pacote é instalado
 pelo atualizador do portal; não exige novo envio à Discloud.
+
+## Abertura programada da sala principal (3.6.12)
+
+Em **Formar Grupo**, o administrador configura **Criar a sala de voz antes do início**.
+O padrão é 30 minutos, com valores de zero (no início) até 1440 minutos. O grupo,
+o card e as inscrições continuam sendo criados normalmente; antes da abertura,
+o card informa a data/hora programada. Se o grupo for criado depois desse prazo,
+a sala principal é criada imediatamente. O ciclo automático de 30 segundos verifica
+o início de cada grupo, sem depender do fuso da hospedagem nem de um temporizador
+em memória. Iniciar manualmente uma partida também permite abrir sua sala.
+
+Reagendar ou mudar a antecedência recalcula a abertura de salas ainda não criadas.
+Salas existentes são preservadas, inclusive quando ocupadas. O controle de ativar
+salas e as verificações de servidor/categoria/autoria permanecem válidos. A criação
+agenda a transferência dos confirmados que já estão em voz; offline recebe orientação
+e pessoas vinculadas a vários grupos não são movidas automaticamente para um deles.
+Falhas de movimento ficam para nova tentativa no ciclo de manutenção.
+
+A sala da fila continua independente, sem antecipar a criação da principal.
+Quem for promovido antes da abertura pode continuar fisicamente na sala da fila
+enquanto aguarda a principal, mesmo sendo o último: o bot evita desconectá-lo.
+Ao abrir a principal, ele é transferido e a sala de espera é removida se ninguém
+mais aguarda. Avisos, confirmações privadas e prazos de reserva continuam iguais.
+
+O pacote preserva tabelas, dados e credenciais e é instalado pelo atualizador do portal.
+Os testes usam clientes sintéticos, sem conectar o bot real ao Discord; cobrem
+limites de horário, criação de grupo/inscrição, fila independente, promoção antecipada,
+reagendamento, reinício, configuração do portal e preservação de salas existentes.

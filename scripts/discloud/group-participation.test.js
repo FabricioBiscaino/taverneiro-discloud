@@ -4,6 +4,7 @@ import { Collection, ChannelType } from 'discord.js';
 import { GroupService } from '../../src/group-service.js';
 import { CommunityUpgrades } from '../../src/community-upgrades.js';
 import { migrateUpgrades, newUpgradeData } from '../../src/upgrade-settings.js';
+import { activityCard } from '../../src/activities-cards.js';
 const guildId = '111111111111111111', categoryId = '222222222222222222';
 const start = Date.parse('2026-12-13T00:00:00Z');
 function fixture() {
@@ -29,8 +30,10 @@ function fixture() {
     members.set(id, m); channels.get(voiceId)?.members.set(id, m); return m;
   }
   const main = room('333333333333333333'), outside = room('444444444444444444');
+  room(categoryId, { type: ChannelType.GuildCategory });
   for (const id of ['owner', 'confirmed', 'waiting1', 'waiting2', 'waiting3']) member(id, outside.id);
   const config = { guildId, atividades: { ativo: true, cargosEquipe: [] } }; migrateUpgrades(config);
+  config.melhorias.grupos.categoriaId = categoryId;
   const data = { registros: {}, melhorias: newUpgradeData() };
   const s = { config, cfg: config.atividades, data, locks: new Set(), configStore: { save() {} },
     client: { user: { id: 'bot' }, guilds: { cache: new Collection([[guildId, guild]]) },
@@ -211,4 +214,79 @@ test('confirmados offline recebem orientação e são movidos ao entrar em voz, 
   await f.groups.voiceEvent({ channelId: null }, { guild: f.main.guild, channelId: f.outside.id,
     id: 'confirmed', member: f.members.get('confirmed') });
   assert.equal(f.members.get('confirmed').voice.channelId, f.outside.id);
+});
+function scheduledFixture(lead = 30) {
+  const f = fixture(); f.channels.delete(f.main.id); f.r.sala = null; f.r.salaCriada = false;
+  f.up.cfg.grupos.salaAntecedenciaMinutos = lead; f.groups.init(f.r); f.setTime(-120); return f;
+}
+test('cria grupo, card e inscrições antes da sala, sem exigir criação antecipada de voz', async () => {
+  const f = scheduledFixture(), published = [];
+  f.s.quota = () => {}; f.s.channel = async () => ({});
+  f.s.record = (tipo, fields) => {
+    const record = { id: '2', codigo: '2', tipo, status: 'aberto', guildId, ...fields };
+    f.s.data.registros[record.id] = record; return record;
+  };
+  f.s.publish = async record => { published.push(record.id); return 'synthetic-url'; };
+  const options = { getString: key => ({ horario: '2026-12-12 21:00', jogo: 'Synthetic', detalhes: 'Cooperativo' })[key],
+    getInteger: () => 2 };
+  const result = await f.groups.create({ user: { id: 'owner' }, options });
+  const r = f.s.data.registros['2'];
+  assert.match(result.content, /Grupo criado/); assert.deepEqual(published, ['2']); assert.equal(f.created.length, 0);
+  assert.equal(r.salaAgendadaPara, start - 30 * 60000);
+  assert.match(activityCard(r).embeds[0].toJSON().description, /Criação da sala de voz/);
+  const joined = await f.groups.join(r, 'confirmed');
+  assert.ok(r.inscritos.includes('confirmed')); assert.match(joined, /programada para/);
+  assert.equal(f.created.length, 0); assert.equal(f.moves.length, 0);
+});
+test('ciclo cria uma única sala ao atingir 30 minutos e move os confirmados que já estão em voz', async () => {
+  const f = scheduledFixture(); f.setTime(-31); await f.groups.tick();
+  assert.equal(f.r.sala, null); assert.equal(f.created.length, 0); assert.equal(f.r.erroSala, false);
+  f.setTime(-30); await f.groups.tick();
+  assert.ok(f.r.sala); assert.equal(f.created.length, 1); assert.equal(f.r.salaAgendadaPara, null);
+  assert.equal(f.members.get('owner').voice.channelId, f.r.sala);
+  assert.equal(f.members.get('confirmed').voice.channelId, f.r.sala);
+  await f.groups.tick(); assert.equal(f.created.length, 1); assert.equal(f.errors.length, 0);
+});
+test('cria imediatamente dentro do prazo e respeita antecedência personalizada, zero e virada do dia', async () => {
+  for (const lead of [30, 15, 0]) {
+    const f = scheduledFixture(lead);
+    f.r.inicio = Date.parse('2026-12-13T03:15:00Z'); f.groups.init(f.r);
+    const shift = (f.r.inicio - start) / 60000;
+    f.setTime(shift - lead - .01); assert.equal(await f.groups.voice.ensureRoom(f.r), null);
+    f.setTime(shift - lead); assert.ok(await f.groups.voice.ensureRoom(f.r)); assert.equal(f.created.length, 1);
+  }
+  const f = scheduledFixture(); f.setTime(-10); assert.ok(await f.groups.voice.ensureRoom(f.r));
+  assert.equal(f.created.length, 1);
+});
+test('fila não antecipa sala principal e promoção preserva a voz até a abertura, quando a fila é removida', async () => {
+  const f = scheduledFixture(); f.setTime(-60); f.r.espera = ['waiting1'];
+  const waiting = await f.groups.voice.syncWaiting(f.r);
+  assert.equal(f.r.sala, null); assert.ok(waiting); assert.equal(f.created.length, 1);
+  await f.groups.voice.moveWaiting(f.r, 'waiting1', waiting);
+  await f.groups.leave(f.r, 'confirmed'); await f.groups.confirm(f.r, 'waiting1');
+  assert.ok(f.r.inscritos.includes('waiting1')); assert.equal(f.r.salaEspera, waiting.id);
+  assert.equal(f.members.get('waiting1').voice.channelId, waiting.id); assert.equal(f.deleted.length, 0);
+  f.setTime(-30); await f.groups.tick();
+  assert.equal(f.members.get('waiting1').voice.channelId, f.r.sala);
+  assert.equal(f.r.salaEspera, null); assert.deepEqual(f.deleted, [waiting.id]);
+});
+test('reagendamento recalcula abertura pendente e mantém salas existentes sem exclusão', async () => {
+  const f = scheduledFixture(); f.r.inscritos = ['owner'];
+  await f.groups.reschedule(f.r, 'owner', '2026-12-12 23:00', 'Novo horário da partida');
+  assert.equal(f.r.salaAgendadaPara, start + 90 * 60000);
+  f.setTime(-30); await f.groups.tick(); assert.equal(f.r.sala, null);
+  f.setTime(90); await f.groups.tick(); assert.ok(f.r.sala); assert.equal(f.created.length, 1);
+  const g = fixture(); g.r.inscritos = ['owner'];
+  await g.groups.reschedule(g.r, 'owner', '2026-12-12 23:00', 'Novo horário da partida');
+  assert.equal(g.r.sala, g.main.id); assert.equal(g.r.salaAgendadaPara, null); assert.equal(g.deleted.length, 0);
+});
+test('reinício antes do prazo não cria sala e cancelamento ou função pausada impedem criação', async () => {
+  const f = scheduledFixture(), saved = structuredClone(f.r);
+  f.s.data.registros[saved.id] = saved; f.up.groups = new GroupService(f.up);
+  f.setTime(-31); await f.up.groups.tick(); assert.equal(f.created.length, 0);
+  f.setTime(-30); await f.up.groups.tick(); assert.equal(f.created.length, 1);
+  const g = scheduledFixture(); g.setTime(-10); g.r.status = 'cancelado';
+  assert.equal(await g.groups.voice.ensureRoom(g.r), null); assert.equal(g.created.length, 0);
+  g.r.status = 'aberto'; g.up.cfg.grupos.salas = false;
+  assert.equal(await g.groups.voice.ensureRoom(g.r), null); assert.equal(g.created.length, 0);
 });
