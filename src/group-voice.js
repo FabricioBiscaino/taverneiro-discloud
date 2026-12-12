@@ -1,10 +1,41 @@
 /** Salas reservadas a grupos. IDs e categoria persistidos impedem agir sobre salas alheias. */
 import { ChannelType, PermissionFlagsBits as P } from 'discord.js';
 import { ensure } from './activities-core.js';
+import { stamp } from './activities-cards.js';
 export class GroupVoice {
   constructor(up) {
     this.up = up;
     this.s = up.s;
+  }
+  openingAt(r) {
+    const configured = this.up.cfg.grupos.salaAntecedenciaMinutos ?? 30;
+    const minutes = Number.isSafeInteger(configured) && configured >= 0 && configured <= 1440 ? configured : 30;
+    return Number.isFinite(r.inicio) ? r.inicio - minutes * 60000 : null;
+  }
+  ready(r) {
+    const at = this.openingAt(r);
+    return ['aberto', 'em_jogo'].includes(r.status) && (r.status === 'em_jogo' || (at !== null && this.s.now() >= at));
+  }
+  async guild() {
+    const guild = this.s.client.guilds.cache.get(this.s.config.guildId);
+    ensure(guild, 'A comunidade está indisponível.');
+    const me = guild.members.me ?? (await guild.members.fetchMe());
+    ensure(me.permissions.has([P.ManageChannels, P.ManageRoles, P.MoveMembers]),
+      'Para salas de grupos, permita ao Taverneiro Gerenciar canais, Gerenciar permissões e Mover membros.');
+    return guild;
+  }
+  async category(guild, preferred = '') {
+    const categoryId = preferred || await this.s.lock('categoria-grupos', async () => {
+      if (this.up.cfg.grupos.categoriaId) return this.up.cfg.grupos.categoriaId;
+      ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
+      const category = await guild.channels.create({ name: '⚔️ GRUPOS DA TAVERNA', type: ChannelType.GuildCategory,
+        reason: 'Categoria de salas dos grupos do Taverneiro' });
+      this.up.cfg.grupos.categoriaId = category.id; this.s.configStore.save(); return category.id;
+    });
+    const category = await this.s.client.channels.fetch(categoryId);
+    ensure(category?.guildId === this.s.config.guildId && category.type === ChannelType.GuildCategory,
+      'Escolha uma categoria válida para os grupos no painel.');
+    return category;
   }
   async crew(guild) {
     const ids = [];
@@ -21,15 +52,8 @@ export class GroupVoice {
   }
   async ensureRoom(r) {
     ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
-    if (!this.up.cfg.grupos.salas) return null;
-    const s = this.s,
-      guild = s.client.guilds.cache.get(s.config.guildId);
-    ensure(guild, 'A comunidade está indisponível.');
-    const me = guild.members.me ?? (await guild.members.fetchMe());
-    ensure(
-      me.permissions.has([P.ManageChannels, P.ManageRoles, P.MoveMembers]),
-      'Para salas de grupos, permita ao Taverneiro Gerenciar canais, Gerenciar permissões e Mover membros.',
-    );
+    if (!this.up.cfg.grupos.salas || !['aberto', 'em_jogo'].includes(r.status)) return null;
+    const s = this.s;
     if (r.sala) {
       const ch = await s.client.channels.fetch(r.sala).catch((e) => {
         if (e.code === 10003) return null;
@@ -44,23 +68,10 @@ export class GroupVoice {
       }
       r.sala = null;
     }
-    const categoryId = await s.lock('categoria-grupos', async () => {
-      if (this.up.cfg.grupos.categoriaId) return this.up.cfg.grupos.categoriaId;
-      ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
-      const cat = await guild.channels.create({
-        name: '⚔️ GRUPOS DA TAVERNA',
-        type: ChannelType.GuildCategory,
-        reason: 'Categoria de salas dos grupos do Taverneiro',
-      });
-      this.up.cfg.grupos.categoriaId = cat.id;
-      s.configStore.save();
-      return cat.id;
-    });
-    const category = await s.client.channels.fetch(categoryId);
-    ensure(
-      category?.guildId === s.config.guildId && category.type === ChannelType.GuildCategory,
-      'Escolha uma categoria válida para os grupos no painel.',
-    );
+    if (!this.ready(r)) {
+      r.salaAgendadaPara = this.openingAt(r); r.sujo = true; s.save(); return null;
+    }
+    const guild = await this.guild(), category = await this.category(guild, r.salaEspera ? r.salaEsperaCategoria : ''), categoryId = category.id;
     const allowed = new Set([...r.inscritos, s.client.user.id]);
     const crew = await this.crew(guild);
     const overwrites = [
@@ -90,6 +101,9 @@ export class GroupVoice {
     r.sala = ch.id;
     r.salaCategoria = categoryId;
     r.salaCriada = true;
+    r.salaAgendadaPara = null;
+    r.salaMovimentosPendentes = [...r.inscritos];
+    r.vozSuja = true; r.sujo = true;
     s.save();
     return ch;
   }
@@ -162,29 +176,30 @@ export class GroupVoice {
       await this.cleanupWaiting(r); return null;
     }
     ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
-    const main = await this.ensureRoom(r);
-    if (!main) return null;
+    const guild = await this.guild();
     let ch = r.salaEspera ? await this.s.client.channels.fetch(r.salaEspera).catch(error => {
       if (error.code === 10003) return null; throw error;
     }) : null;
     if (ch) ensure(this.ownedWaiting(ch, r), 'A sala de espera não corresponde ao grupo salvo.');
     else {
-      const crew = await this.crew(main.guild), allowed = new Set([...waiting, this.s.client.user.id]);
+      const category = await this.category(guild, r.sala ? r.salaCategoria : '');
+      const crew = await this.crew(guild), allowed = new Set([...waiting, this.s.client.user.id]);
       const overwrites = [{ id: this.s.config.guildId, deny: [P.ViewChannel, P.Connect] },
         ...Array.from(allowed, id => ({ id, allow: [P.ViewChannel, P.Connect, P.Speak,
           ...(id === this.s.client.user.id ? [P.ManageChannels, P.ManageRoles, P.MoveMembers] : [])] })),
         ...crew.filter(id => !allowed.has(id)).map(id => ({ id, allow: [P.ViewChannel, P.Connect, P.Speak] }))];
       ensure(overwrites.length <= 100, 'A fila excede o limite de permissões da sala de espera. Peça à equipe para revisar.');
       ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
-      ch = await main.guild.channels.create({ name: `⏳ Fila · ${r.jogo}`.slice(0, 90),
-        type: ChannelType.GuildVoice, parent: r.salaCategoria, userLimit: 0,
+      ch = await guild.channels.create({ name: `⏳ Fila · ${r.jogo}`.slice(0, 90),
+        type: ChannelType.GuildVoice, parent: category.id, userLimit: 0,
         permissionOverwrites: overwrites, reason: 'Sala temporária para a fila do grupo' });
-      r.salaEspera = ch.id; r.salaEsperaCategoria = r.salaCategoria; r.salaEsperaCriada = true;
+      r.salaEspera = ch.id; r.salaEsperaCategoria = category.id; r.salaEsperaCriada = true;
       r.sujo = true; this.s.save();
     }
     for (const member of ch.members.values())
       if (r.inscritos.includes(member.id) && member.voice.channelId === ch.id) await this.move(r, member.id);
-    await this.syncPermissions(ch, waiting);
+    const awaitingMain = [...ch.members.values()].filter(member => r.inscritos.includes(member.id)).map(member => member.id);
+    await this.syncPermissions(ch, [...waiting, ...awaitingMain]);
     return ch;
   }
   async moveWaiting(r, id, room = null) {
@@ -208,18 +223,40 @@ export class GroupVoice {
       ensure(this.ownedWaiting(ch, r), 'A sala de espera não corresponde ao grupo salvo.');
       for (const member of ch.members.values()) {
         if (member.voice.channelId !== ch.id) continue;
-        if (r.inscritos.includes(member.id) && ['aberto', 'em_jogo'].includes(r.status)) await this.move(r, member.id);
+        if (this.up.cfg.grupos.salas && r.inscritos.includes(member.id) && ['aberto', 'em_jogo'].includes(r.status)) {
+          await this.move(r, member.id);
+          if (member.voice.channelId === ch.id) return; // Não desconectar quem aguarda a abertura da sala principal.
+        }
         else await member.voice.disconnect('A fila deste grupo foi encerrada');
       }
       ensure(this.up.enabled('grupo'), 'Grupos pausados no painel.');
       await ch.delete('Fila do grupo encerrada ou sem participantes aguardando');
     }
-    r.salaEspera = null; r.salaEsperaCriada = false; r.sujo = true; this.s.save();
+    r.salaEspera = null; r.salaEsperaCriada = false; r.salaEsperaCategoria = null; r.sujo = true; this.s.save();
   }
-  async move(r, id) {
-    const ch = await this.ensureRoom(r);
-    if (!ch) return 'Sala de voz desativada no painel.';
-    await this.sync(r);
+  async movePending(r) {
+    if (!r.salaMovimentosPendentes?.length || !this.up.enabled('grupo')) return;
+    const ch = await this.sync(r);
+    if (!ch) return;
+    const pending = [];
+    for (const id of r.salaMovimentosPendentes) {
+      if (!r.inscritos.includes(id)) continue;
+      const memberships = Object.values(this.s.data.registros).filter(other => other.tipo === 'grupo' &&
+        ['aberto', 'em_jogo'].includes(other.status) && ((other.inscritos ?? []).includes(id) ||
+          (other.espera ?? []).includes(id) || other.reservas?.[id] || other.reconfirmacoes?.[id]));
+      if (memberships.length > 1) continue;
+      try { await this.move(r, id, ch); }
+      catch (error) { pending.push(id); this.s.recordFailure('grupo_voz', error); }
+    }
+    r.salaMovimentosPendentes = pending; this.s.save();
+  }
+  async move(r, id, readyRoom = null) {
+    const ch = readyRoom ?? await this.ensureRoom(r);
+    if (!ch) return this.up.cfg.grupos.salas && this.openingAt(r) !== null
+      ? `Sua vaga está confirmada. A sala de voz está programada para ${stamp(this.openingAt(r))}.`
+      : 'Sala de voz desativada no painel.';
+    ensure(this.owned(ch, r), 'A sala não corresponde ao grupo salvo.');
+    if (!readyRoom) await this.sync(r);
     const guild = ch.guild,
       member = await guild.members.fetch(id);
     ensure(

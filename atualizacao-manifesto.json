@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "versao": "3.6.11",
+  "versao": "3.6.12",
   "minimoAtualizador": "3.5.1",
   "nodeMajor": 24,
   "distribuicao": "discloud",
   "arquivos": [
     {
       "nome": "src/activities-cards.js",
-      "bytes": 14210,
-      "sha256": "960df71e7028b2ad5f84511c7197f021e9489d6425e817d842ec8127a8a20ac3"
+      "bytes": 14296,
+      "sha256": "884c6285ff336bd638d9f4cf68a3f2484b1553e59aaccc74ab73801cfb945046"
     },
     {
       "nome": "src/activities-commands.js",
@@ -402,13 +402,13 @@
     },
     {
       "nome": "src/group-service.js",
-      "bytes": 22829,
-      "sha256": "0165027f9b685738e4294b7876c61dcf10295a4458f584580856c16192897af9"
+      "bytes": 23109,
+      "sha256": "e7d5ccdcc3f561f9589660bc3d157f85fc51b673953ca5d92ea873c7e3ce69f0"
     },
     {
       "nome": "src/group-voice.js",
-      "bytes": 11412,
-      "sha256": "71712454213efd4d5f551466cac49a06ef6a9fa5166091e19d7532f35f849f13"
+      "bytes": 13967,
+      "sha256": "b7a32b2d2547d6b3495c0115aa93d2e3d919e6edcf3b5a692abaf2266c5ce563"
     },
     {
       "nome": "src/handlers.js",
@@ -552,8 +552,8 @@
     },
     {
       "nome": "src/panel-page.js",
-      "bytes": 26915,
-      "sha256": "3dc34a37a7f7fc55a419838d4d37905115d793af555935eef9b93c5d072650a0"
+      "bytes": 27446,
+      "sha256": "ce9065d623512acd7de7956185b2dc7325a8fa8ce98251a306e7af39cb2973a7"
     },
     {
       "nome": "src/panel-previews.js",
@@ -727,13 +727,13 @@
     },
     {
       "nome": "src/upgrade-panel.js",
-      "bytes": 10263,
-      "sha256": "14cecfceb5b29e5826395cdf9cf846cca832c37bbf6467f3c9514b8259bc6701"
+      "bytes": 10407,
+      "sha256": "e3c388784e0b6e1f617056daf48317a476c64433ece6364c4da621f09388b3f5"
     },
     {
       "nome": "src/upgrade-settings.js",
-      "bytes": 5325,
-      "sha256": "306f0043318bb63ccc4acc7c41f751e764ffed6aacdb49b93c273aca9eff322e"
+      "bytes": 5358,
+      "sha256": "713e8488e00303c56914f7c5b0ec70c2e202da246e224715d2e739fc35157c6e"
     },
     {
       "nome": "src/upgrade-ui.js",
@@ -938,7 +938,7 @@
     {
       "nome": "assets/discloud/npm-lock.json",
       "bytes": 46680,
-      "sha256": "e7513ee4b9ba5a2f80fb1c46483fed787d0103177bcf83bec6adebb3e1c0630d"
+      "sha256": "e93a6fa0e0f503b57421026188cf40ba2635f45d53a1fcd3b51ce4afbbf0866d"
     },
     {
       "nome": "assets/fonts/Cinzel.ttf",
@@ -1048,12 +1048,12 @@
     {
       "nome": "package.json",
       "bytes": 833,
-      "sha256": "1842204fb60d89fbed765e03386dfbdb15e3796dbee516f754335d9591b9d08b"
+      "sha256": "86a11e8ae5e4859a8ce61805fa68e309abc24fe20b8a2ea5449e7e4b6a93eb46"
     },
     {
       "nome": "package-lock.json",
       "bytes": 46680,
-      "sha256": "e7513ee4b9ba5a2f80fb1c46483fed787d0103177bcf83bec6adebb3e1c0630d"
+      "sha256": "e93a6fa0e0f503b57421026188cf40ba2635f45d53a1fcd3b51ce4afbbf0866d"
     },
     {
       "nome": "requirements.txt",
@@ -1107,8 +1107,8 @@
     },
     {
       "nome": "DISCLOUD.md",
-      "bytes": 29807,
-      "sha256": "5993d7450d81ca2a672d35ce0d8cf55e0e7d3ac8a0f60cb1bfd4880cc5dafb69"
+      "bytes": 31712,
+      "sha256": "c84c3790e215e4e22fc08f22060ca63629aebb1b1e4e5ca42833550d15903aa9"
     }
   ]
 }
