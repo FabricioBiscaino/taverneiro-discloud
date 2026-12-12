@@ -89,8 +89,8 @@ export class GroupAttendance {
     const pending = r.reservas[id] ?? r.reconfirmacoes[id];
     if (pending?.expira > this.s.now()) return this.groups.confirm(r, id);
     if (r.inscritos.includes(id)) {
-      try { return `Participação confirmada. ${await this.groups.voice.move(r, id)}`; }
-      catch (error) { this.s.recordFailure('grupo_voz', error); return 'Participação confirmada. Entre na sala do grupo; não consegui mover você agora.'; }
+      try { return `Participação confirmada. ${await this.groups.voice.destination(r, id)}`; }
+      catch (error) { this.s.recordFailure('grupo_voz', error); return 'Participação confirmada. Não consegui conferir o acesso à sala; procure a equipe.'; }
     }
     return 'Interesse confirmado. Sua posição na fila foi preservada; aguarde o convite de vaga, válido por cinco minutos.';
   }

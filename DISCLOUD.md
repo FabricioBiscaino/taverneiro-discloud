@@ -332,3 +332,23 @@ O pacote preserva tabelas, dados e credenciais e é instalado pelo atualizador d
 Os testes usam clientes sintéticos, sem conectar o bot real ao Discord; cobrem
 limites de horário, criação de grupo/inscrição, fila independente, promoção antecipada,
 reagendamento, reinício, configuração do portal e preservação de salas existentes.
+
+## Entrada manual nas salas do grupo e da fila (3.6.13)
+
+A partir desta versão, Formar Grupo não transporta pessoas entre canais. Inscrição,
+aceite de reserva e confirmação privada concedem acesso e informam o link da sala.
+Criar a sala no horário programado, entrar em voz ou fazer manutenção da fila também
+não causa movimentação. A fila de transferências pendentes de versões anteriores
+é descartada para impedir que um reinício reative esse comportamento.
+
+O horário de abertura, as confirmações de participação, os convites da fila e seus
+prazos permanecem ativos. Cada pessoa escolhe quando entrar ou trocar de sala.
+Se alguém for promovido enquanto está fisicamente na sala da fila, pode permanecer
+ali até sair por conta própria. Sem fila, a sala temporária é removida após a saída
+dos confirmados. Revogar acesso de quem perdeu a participação e encerrar uma fila
+continuam podendo desconectar membros; isso não transporta pessoas para outro canal.
+
+O portal explica a entrada manual e os resultados não anunciam uma transferência.
+As tabelas são preservadas. Instale pelo atualizador do portal. A validação usa
+clientes sintéticos e verifica ausência de transporte ao participar, aceitar reserva,
+confirmar presença, abrir a sala, entrar em voz e processar pendências antigas.
